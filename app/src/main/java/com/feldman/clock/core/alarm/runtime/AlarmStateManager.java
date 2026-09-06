@@ -25,6 +25,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Build;
+import android.os.UserManager;
 import android.os.Handler;
 import android.os.PowerManager;
 import android.text.format.DateFormat;
@@ -849,11 +850,19 @@ public final class AlarmStateManager extends BroadcastReceiver {
      * {@link #fixAlarmInstances}.</p>
      */
     public static void reArmPendingInstances(Context context) {
+        // Never run while the user is locked. During direct boot only part of the storage is
+        // readable, so an instance can look parentless purely because its alarm row cannot be
+        // read yet -- acting on that would silently drop a real alarm.
+        final UserManager userManager = context.getSystemService(UserManager.class);
+        if (userManager != null && !userManager.isUserUnlocked()) {
+            FileLog.i("AlarmStateManager", "Skipping re-arm sweep: user is locked");
+            return;
+        }
         try {
             final ContentResolver cr = context.getContentResolver();
             final Calendar now = getCurrentTime();
             int rearmed = 0;
-            int purged = 0;
+            int disarmed = 0;
             int cleared = 0;
             for (AlarmInstance instance : AlarmInstance.getInstances(cr, null)) {
                 final int state = instance.mAlarmState;
@@ -876,23 +885,27 @@ public final class AlarmStateManager extends BroadcastReceiver {
                     continue;
                 }
 
-                // An instance is only allowed to ring while its parent alarm still exists and is
-                // still enabled. Disabling or deleting an alarm has not always torn down the
-                // instance -- the instances table declares ON DELETE CASCADE but the helper never
-                // enables foreign keys, so the cascade is dead code -- and a surviving instance
-                // keeps a live AlarmManager timer that fires an alarm the user already turned
-                // off. Purge those here instead of re-arming them, so the sweep repairs the leak
-                // rather than resurrecting it. Instances with no parent at all are one-shots
-                // created through the public intent API and stay valid.
+                // A surviving instance whose alarm the user switched off keeps a live timer and
+                // rings an alarm they already dismissed, so its timers are dropped. Only the
+                // timers: this sweep never deletes an instance or edits an alarm. It runs on
+                // every process start, including the one that wakes the app to ring, so anything
+                // destructive here would risk removing a real alarm on a transient bad read --
+                // exactly the failure it exists to prevent. Row lifecycle stays with
+                // fixAlarmInstances and the normal dismiss paths.
+                //
+                // A missing parent row is deliberately left alone. It usually does mean an
+                // orphan, but it is also what a partial or failed read looks like, and
+                // fixAlarmInstances already reaps orphans on boot where it can be sure.
                 if (instance.mAlarmId != null) {
                     final Alarm parent = Alarm.getAlarm(cr, instance.mAlarmId);
-                    if (parent == null || !parent.enabled) {
-                        FileLog.i("AlarmStateManager", "Purging stale instance " + instance.mId
-                                + " (parent " + instance.mAlarmId
-                                + (parent == null ? " missing)" : " disabled)"));
-                        unregisterInstance(context, instance);
-                        AlarmInstance.deleteInstance(cr, instance.mId);
-                        purged++;
+                    if (parent == null) {
+                        FileLog.w("AlarmStateManager", "Instance " + instance.mId + " has no parent "
+                                + instance.mAlarmId + "; leaving it for fixAlarmInstances");
+                    } else if (!parent.enabled) {
+                        FileLog.i("AlarmStateManager", "Disarming instance " + instance.mId
+                                + ": parent alarm " + instance.mAlarmId + " is disabled");
+                        cancelScheduledInstanceStateChange(context, instance);
+                        disarmed++;
                         continue;
                     }
                 }
@@ -905,8 +918,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 }
                 rearmed++;
             }
-            FileLog.i("AlarmStateManager", "Re-armed " + rearmed + " pending instance(s), purged "
-                    + purged + " stale instance(s), cleared " + cleared + " stale timer(s)");
+            FileLog.i("AlarmStateManager", "Re-arm sweep: armed " + rearmed + ", disarmed "
+                    + disarmed + " (parent off), cleared " + cleared + " stale timer(s)");
             updateNextAlarm(context);
         } catch (Exception e) {
             FileLog.e("AlarmStateManager", "Failed to re-arm pending instances", e);

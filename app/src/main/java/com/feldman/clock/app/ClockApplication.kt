@@ -49,7 +49,15 @@ class ClockApplication : Application(), AppFunctionConfiguration.Provider {
         NotificationUtils.updateNotificationChannels(this)
 
         // Repair any alarm whose AlarmManager timer was lost while the app was not running.
-        AlarmStateManager.reArmPendingInstances(applicationContext)
+        // Off the main thread: Application.onCreate runs on every process start, including the
+        // one AlarmReceiver triggers to ring an alarm, and this touches the database.
+        Thread({
+            try {
+                AlarmStateManager.reArmPendingInstances(applicationContext)
+            } catch (t: Throwable) {
+                Log.e("ClockApplication", "Alarm re-arm sweep failed", t)
+            }
+        }, "alarm-rearm").apply { priority = Thread.NORM_PRIORITY - 1 }.start()
 
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var startedActivityCount = 0
