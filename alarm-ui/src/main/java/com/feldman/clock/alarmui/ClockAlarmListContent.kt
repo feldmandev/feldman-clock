@@ -1,6 +1,8 @@
 package com.feldman.clock.alarmui
 
 import android.text.format.DateFormat
+import android.app.Activity
+import android.content.ContextWrapper
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,6 +112,17 @@ fun ClockAlarmListContent(
         loading = false
     }
 
+    // A Compose Dialog puts its content in a NEW window, which needs an Activity token. This
+    // list is also shown from Feldman Home's screensaver, and a DreamService has no Activity — so
+    // tapping an alarm there killed the process with
+    // "BadTokenException: Unable to add window -- token null is not valid".
+    // Where there is no Activity the editor is rendered in place instead.
+    val canHostDialog = remember(context) {
+        generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .any { it is Activity }
+    }
+    val editorOpen = creating || editorAlarm != null
+
     fun runAction(action: suspend () -> Unit) {
         scope.launch {
             runCatching { action() }
@@ -145,6 +158,54 @@ fun ClockAlarmListContent(
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             when {
+                editorOpen && !canHostDialog -> {
+                    val editingNow = editorAlarm
+                    val now = remember { Calendar.getInstance() }
+                    val inlineState = rememberTimePickerState(
+                        initialHour = editingNow?.hour ?: now.get(Calendar.HOUR_OF_DAY),
+                        initialMinute = editingNow?.minute ?: now.get(Calendar.MINUTE),
+                        is24Hour = DateFormat.is24HourFormat(context)
+                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth().align(Alignment.Center),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            if (editingNow == null) "New alarm" else "Edit alarm time",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        TimePicker(state = inlineState)
+                        Spacer(Modifier.height(12.dp))
+                        Row {
+                            if (editingNow != null) {
+                                TextButton(onClick = {
+                                    runAction { controller.delete(editingNow.id) }
+                                    editorAlarm = null
+                                }) { Text("Delete") }
+                            }
+                            TextButton(onClick = { creating = false; editorAlarm = null }) {
+                                Text("Cancel")
+                            }
+                            TextButton(onClick = {
+                                if (editingNow == null) {
+                                    runAction { controller.create(inlineState.hour, inlineState.minute) }
+                                } else {
+                                    runAction {
+                                        controller.updateTime(
+                                            editingNow.id,
+                                            inlineState.hour,
+                                            inlineState.minute
+                                        )
+                                    }
+                                }
+                                creating = false
+                                editorAlarm = null
+                            }) { Text("Save") }
+                        }
+                    }
+                }
                 loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 error != null && alarms.isEmpty() -> Text(
                     error.orEmpty(),
@@ -220,7 +281,7 @@ fun ClockAlarmListContent(
     }
 
     val editing = editorAlarm
-    if (creating || editing != null) {
+    if (editorOpen && canHostDialog) {
         val now = remember { Calendar.getInstance() }
         val pickerState = rememberTimePickerState(
             initialHour = editing?.hour ?: now.get(Calendar.HOUR_OF_DAY),

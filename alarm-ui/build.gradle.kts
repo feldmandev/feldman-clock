@@ -48,7 +48,7 @@ afterEvaluate {
             create<MavenPublication>("release") {
                 groupId = "com.feldman.clock"
                 artifactId = "alarm-ui"
-                version = "1.0.0-local"
+                version = "1.0.1-local"
                 from(components["release"])
             }
         }
