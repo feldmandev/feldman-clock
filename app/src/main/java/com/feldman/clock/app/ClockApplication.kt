@@ -16,6 +16,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.util.Log
 import androidx.preference.PreferenceManager
+import com.feldman.clock.alarm.AlarmStateManager
 import com.feldman.clock.core.controller.Controller
 import com.feldman.clock.core.data.DataModel
 import com.feldman.clock.core.analytics.LogEventTracker
@@ -40,6 +41,9 @@ class ClockApplication : Application() {
         }
 
         NotificationUtils.updateNotificationChannels(this)
+
+        // Repair any alarm whose AlarmManager timer was lost while the app was not running.
+        AlarmStateManager.reArmPendingInstances(applicationContext)
 
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var startedActivityCount = 0

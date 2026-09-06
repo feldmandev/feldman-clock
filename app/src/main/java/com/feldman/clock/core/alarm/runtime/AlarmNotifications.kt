@@ -71,7 +71,10 @@ object AlarmNotifications {
      * This value is coordinated with notification ids from
      * {link com.feldman.clock.core.data.NotificationModel}
      */
-    private const val ALARM_FIRING_NOTIFICATION_ID = Int.MAX_VALUE - 7
+    // AlarmService reuses this id for the placeholder notification it posts to satisfy the
+    // startForeground() contract, so the real alarm notification replaces it in place.
+    @JvmField
+    val ALARM_FIRING_NOTIFICATION_ID = Int.MAX_VALUE - 7
 
     @JvmStatic
     @Synchronized

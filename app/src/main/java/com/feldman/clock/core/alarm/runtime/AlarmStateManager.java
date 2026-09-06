@@ -122,6 +122,42 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
     // Intent category tag used when schedule state change intents in alarm manager.
     private static final String ALARM_MANAGER_TAG = "ALARM_MANAGER";
+
+    // Scheduling slots. Every AlarmManager timer for an instance used to share one
+    // PendingIntent (request code instance.hashCode(), identical filterEquals() intent, with
+    // only the state extra differing -- and extras are ignored when matching). AlarmManager
+    // could therefore hold just one pending transition per instance, so the fire time had to
+    // be armed by the upcoming-notification broadcast that preceded it. A single dropped or
+    // Doze-deferred broadcast silently lost the alarm. Each slot now resolves to its own
+    // PendingIntent via a distinct request code and Intent identifier, so the fire time, the
+    // upcoming notification and the auto-silence timeout are armed independently.
+    private static final String SLOT_FIRE = "fire";
+    private static final String SLOT_NOTIFICATION = "notification";
+    private static final String SLOT_TIMEOUT = "timeout";
+    private static final String[] ALL_SLOTS = {SLOT_FIRE, SLOT_NOTIFICATION, SLOT_TIMEOUT};
+
+    private static String slotForState(int state) {
+        return switch (state) {
+            case AlarmInstance.FIRED_STATE -> SLOT_FIRE;
+            case AlarmInstance.NOTIFICATION_STATE -> SLOT_NOTIFICATION;
+            default -> SLOT_TIMEOUT;
+        };
+    }
+
+    /**
+     * Request code for one instance's slot. Must stay stable across processes and reboots or
+     * the timer could never be cancelled again.
+     */
+    private static int requestCodeFor(AlarmInstance instance, String slot) {
+        int slotIndex = 0;
+        for (int i = 0; i < ALL_SLOTS.length; i++) {
+            if (ALL_SLOTS[i].equals(slot)) {
+                slotIndex = i + 1;
+                break;
+            }
+        }
+        return (int) (instance.mId * ALL_SLOTS.length + slotIndex);
+    }
     private static final String ACTION_SET_POWEROFF_ALARM = "org.codeaurora.poweroffalarm.action.SET_ALARM";
     private static final String ACTION_CANCEL_POWEROFF_ALARM = "org.codeaurora.poweroffalarm.action.CANCEL_ALARM";
     private static final String POWER_OFF_ALARM_PACKAGE = "com.qualcomm.qti.poweroffalarm";
@@ -307,6 +343,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
         intent.addCategory(tag);
         intent.putExtra(ALARM_GLOBAL_ID_EXTRA, SettingsDAO.getGlobalIntentId(getDefaultSharedPreferences(context)));
         if (state != null) {
+            // The identifier participates in Intent.filterEquals(); the state extra does not.
+            // Setting it is what keeps each slot's PendingIntent distinct.
+            intent.setIdentifier(slotForState(state));
             intent.putExtra(ALARM_STATE_EXTRA, state.intValue());
         }
         return intent;
@@ -352,8 +391,29 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Setup instance notification and scheduling timers
         AlarmNotifications.clearNotification(context, instance);
-        scheduleInstanceStateChange(context, instance.getNotificationTime(context),
-                instance, AlarmInstance.NOTIFICATION_STATE);
+        armPendingInstance(context, instance);
+    }
+
+    /**
+     * Arms the AlarmManager timers for an instance that has not fired yet.
+     *
+     * <p>The fire time is always armed directly, with {@code setAlarmClock}, and never depends on
+     * the upcoming-notification broadcast having been delivered first. Previously the notification
+     * broadcast was what armed the fire time, so an alarm more than
+     * "notification reminder time" away was not registered with AlarmManager at all: if that one
+     * broadcast was dropped, deferred by Doze or lost to a process kill, the alarm silently never
+     * rang and the missing notification was the only symptom. Arming both independently means
+     * losing the notification costs the notification and nothing else.</p>
+     */
+    private static void armPendingInstance(Context context, AlarmInstance instance) {
+        scheduleInstanceStateChange(context, instance.getAlarmTime(), instance,
+                AlarmInstance.FIRED_STATE);
+
+        final Calendar notificationTime = instance.getNotificationTime(context);
+        if (notificationTime.after(getCurrentTime())) {
+            scheduleInstanceStateChange(context, notificationTime, instance,
+                    AlarmInstance.NOTIFICATION_STATE);
+        }
     }
 
     /**
@@ -374,6 +434,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Setup instance notification and scheduling timers
         AlarmNotifications.showUpcomingNotification(context, instance);
+        // Re-arm rather than assume the fire timer set when the instance was registered is still
+        // there; scheduling is idempotent, so this is a cheap self-heal on every wake-up.
         scheduleInstanceStateChange(context, instance.getAlarmTime(), instance, AlarmInstance.FIRED_STATE);
     }
 
@@ -387,6 +449,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
      */
     public static void setFiredState(Context context, AlarmInstance instance) {
         Log.i("AlarmService", "Setting fire state to instance " + instance.mId);
+        FileLog.i("AlarmStateManager", "-> FIRED instance " + instance.mId);
 
         // Update alarm state in db
         ContentResolver contentResolver = context.getContentResolver();
@@ -459,6 +522,10 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Setup instance notification and scheduling timers
         AlarmNotifications.showSnoozeNotification(context, instance);
+        // Drop the auto-silence timer armed by setFiredState. It shared a PendingIntent with the
+        // fire timer before, so re-arming the fire below used to replace it; now it would survive
+        // and mark the alarm missed partway through the snooze.
+        cancelScheduledInstanceStateChange(context, instance);
         scheduleInstanceStateChange(context, instance.getAlarmTime(), instance, AlarmInstance.FIRED_STATE);
 
         // Display the snooze minutes in a toast.
@@ -486,6 +553,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
      */
     public static void setMissedState(Context context, AlarmInstance instance) {
         Log.i("AlarmService", "Setting missed state to instance " + instance.mId);
+        FileLog.i("AlarmStateManager", "-> MISSED instance " + instance.mId);
 
         ContentResolver contentResolver = context.getContentResolver();
         Alarm alarm = Alarm.getAlarm(contentResolver, instance.mAlarmId);
@@ -549,6 +617,12 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Setup instance notification and scheduling timers
         AlarmNotifications.clearNotification(context, instance);
+        // Tear the pending fire and upcoming-notification timers down explicitly. They used to
+        // share a single PendingIntent with the dismiss timer, so scheduling the dismiss below
+        // happened to overwrite the fire; now that each slot is its own PendingIntent that
+        // implicit replacement is gone, and leaving the fire armed would ring an alarm the user
+        // has already dismissed.
+        cancelScheduledInstanceStateChange(context, instance);
         scheduleInstanceStateChange(context, instance.getAlarmTime(), instance, AlarmInstance.DISMISSED_STATE);
 
         // Check parent if it needs to reschedule, disable or delete itself
@@ -573,6 +647,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
      */
     public static void setDismissState(Context context, AlarmInstance instance) {
         Log.i("AlarmService", "Setting dismissed state to instance " + instance.mId);
+        FileLog.i("AlarmStateManager", "-> DISMISSED instance " + instance.mId);
         instance.mMissedAlarmCurrentCount = 0;
         instance.mAlarmState = AlarmInstance.DISMISSED_STATE;
         final ContentResolver contentResolver = context.getContentResolver();
@@ -764,6 +839,81 @@ public final class AlarmStateManager extends BroadcastReceiver {
     }
 
     /**
+     * Re-arms every pending alarm instance from the database.
+     *
+     * <p>AlarmManager registrations are not durable: a dropped or Doze-deferred broadcast, a
+     * process kill, a force-stop or a global-id bump can all leave an enabled alarm with nothing
+     * armed, and until now nothing ever noticed -- the alarm just never rang. Scheduling is
+     * idempotent, so running this whenever the app starts costs nothing and repairs that state.
+     * It deliberately only re-arms; deciding that an instance is obsolete stays with
+     * {@link #fixAlarmInstances}.</p>
+     */
+    public static void reArmPendingInstances(Context context) {
+        try {
+            final ContentResolver cr = context.getContentResolver();
+            final Calendar now = getCurrentTime();
+            int rearmed = 0;
+            int purged = 0;
+            int cleared = 0;
+            for (AlarmInstance instance : AlarmInstance.getInstances(cr, null)) {
+                final int state = instance.mAlarmState;
+                if (state == AlarmInstance.DISMISSED_STATE || state == AlarmInstance.MISSED_STATE
+                        || state == AlarmInstance.PREDISMISSED_STATE) {
+                    // These must never ring again, but a fire timer armed before they reached this
+                    // state can still be sitting in AlarmManager -- that is exactly how a
+                    // dismissed alarm goes off anyway. Tear the timers down without touching the
+                    // row, which the normal dismiss/missed lifecycle still owns.
+                    if (instance.getAlarmTime().after(now)) {
+                        FileLog.i("AlarmStateManager", "Clearing stale timers for non-firing instance "
+                                + instance.mId + " (state " + state + ")");
+                        cancelScheduledInstanceStateChange(context, instance);
+                        cleared++;
+                    }
+                    continue;
+                }
+                if (!now.before(instance.getAlarmTime())) {
+                    // Already due or overdue; registerInstance decides whether to fire or miss it.
+                    continue;
+                }
+
+                // An instance is only allowed to ring while its parent alarm still exists and is
+                // still enabled. Disabling or deleting an alarm has not always torn down the
+                // instance -- the instances table declares ON DELETE CASCADE but the helper never
+                // enables foreign keys, so the cascade is dead code -- and a surviving instance
+                // keeps a live AlarmManager timer that fires an alarm the user already turned
+                // off. Purge those here instead of re-arming them, so the sweep repairs the leak
+                // rather than resurrecting it. Instances with no parent at all are one-shots
+                // created through the public intent API and stay valid.
+                if (instance.mAlarmId != null) {
+                    final Alarm parent = Alarm.getAlarm(cr, instance.mAlarmId);
+                    if (parent == null || !parent.enabled) {
+                        FileLog.i("AlarmStateManager", "Purging stale instance " + instance.mId
+                                + " (parent " + instance.mAlarmId
+                                + (parent == null ? " missing)" : " disabled)"));
+                        unregisterInstance(context, instance);
+                        AlarmInstance.deleteInstance(cr, instance.mId);
+                        purged++;
+                        continue;
+                    }
+                }
+
+                if (state == AlarmInstance.SNOOZE_STATE) {
+                    scheduleInstanceStateChange(context, instance.getAlarmTime(), instance,
+                            AlarmInstance.FIRED_STATE);
+                } else {
+                    armPendingInstance(context, instance);
+                }
+                rearmed++;
+            }
+            FileLog.i("AlarmStateManager", "Re-armed " + rearmed + " pending instance(s), purged "
+                    + purged + " stale instance(s), cleared " + cleared + " stale timer(s)");
+            updateNextAlarm(context);
+        } catch (Exception e) {
+            FileLog.e("AlarmStateManager", "Failed to re-arm pending instances", e);
+        }
+    }
+
+    /**
      * Fix and update all alarm instance when a time change event occurs.
      *
      * @param context application context
@@ -848,10 +998,22 @@ public final class AlarmStateManager extends BroadcastReceiver {
             int alarmState = intent.getIntExtra(ALARM_STATE_EXTRA, -1);
             if (intentId != globalId) {
                 Log.i("AlarmService", "IntentId: " + intentId + " GlobalId: " + globalId + " AlarmState: " + alarmState);
-                // Allows dismiss/snooze requests to go through
-                if (!intent.hasCategory(ALARM_DISMISS_TAG) && !intent.hasCategory(ALARM_SNOOZE_TAG)) {
+                // The global id is bumped on every boot, time change, locale change and package
+                // replace, which stales every already-armed PendingIntent until something
+                // re-registers it. Dropping a fire on that basis silently loses the alarm -- and
+                // loses all of them at once, since one bump stales the lot. A stale id means
+                // "this was armed before the last environment change", not "this is bogus", so
+                // only non-firing bookkeeping transitions may be discarded for it.
+                final boolean isFiring = alarmState == AlarmInstance.FIRED_STATE;
+                if (!isFiring && !intent.hasCategory(ALARM_DISMISS_TAG)
+                        && !intent.hasCategory(ALARM_SNOOZE_TAG)) {
                     Log.i("AlarmService", "Ignoring old Intent");
                     return;
+                }
+                if (isFiring) {
+                    FileLog.w("AlarmStateManager", "Firing instance " + instance.mId
+                            + " from a stale intent (id " + intentId + " vs " + globalId
+                            + "); honouring it rather than dropping the alarm");
                 }
             }
 
@@ -984,14 +1146,16 @@ public final class AlarmStateManager extends BroadcastReceiver {
         @Override
         public void scheduleInstanceStateChange(Context context, Calendar time, AlarmInstance instance, int newState) {
             final long timeInMillis = time.getTimeInMillis();
-            Log.i("AlarmService", "Scheduling state change %d to instance %d at %s (%d)");
+            Log.i("AlarmService", "Scheduling state change " + newState + " to instance "
+                    + instance.mId + " at " + timeInMillis);
             final Intent stateChangeIntent = createStateChangeIntent(context, ALARM_MANAGER_TAG, instance, newState);
             // Treat alarm state change as high priority, use foreground broadcasts
             stateChangeIntent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
-            
+
             // We now use AlarmReceiver (BroadcastReceiver) to start the service, so we MUST use getBroadcast.
             // Using getService/getForegroundService with a BroadcastReceiver intent is invalid.
-            PendingIntent pendingIntent = PendingIntent.getBroadcast(context, instance.hashCode(),
+            PendingIntent pendingIntent = PendingIntent.getBroadcast(context,
+                    requestCodeFor(instance, slotForState(newState)),
                     stateChangeIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             final AlarmManager am = (AlarmManager) context.getSystemService(ALARM_SERVICE);
@@ -1032,15 +1196,32 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         @Override
         public void cancelScheduledInstanceStateChange(Context context, AlarmInstance instance) {
-            Log.v("AlarmService", "Canceling instance " + instance.mId + " timers");
+            FileLog.i("AlarmStateManager", "Canceling all timers for instance " + instance.mId);
+            final AlarmManager am = (AlarmManager) context.getSystemService(ALARM_SERVICE);
 
-            // Create a PendingIntent that will match any one set for this instance
-            PendingIntent pendingIntent = PendingIntent.getBroadcast(context, instance.hashCode(),
+            // Every slot has to be cancelled individually now that they are distinct
+            // PendingIntents. Missing one would strand a live alarm in AlarmManager with
+            // nothing in the app referencing it -- it would still fire after being dismissed.
+            for (String slot : ALL_SLOTS) {
+                final Intent slotIntent =
+                        AlarmInstance.createIntent(context, AlarmReceiver.class, instance.mId);
+                slotIntent.setAction(CHANGE_STATE_ACTION);
+                slotIntent.addCategory(ALARM_MANAGER_TAG);
+                slotIntent.setIdentifier(slot);
+                cancel(am, PendingIntent.getBroadcast(context, requestCodeFor(instance, slot),
+                        slotIntent, PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE));
+            }
+
+            // Registrations written by earlier versions used a single identifier-less
+            // PendingIntent keyed on instance.hashCode(). Cancel that shape too, otherwise
+            // upgrading leaves those alarms permanently stranded and they keep firing.
+            cancel(am, PendingIntent.getBroadcast(context, instance.hashCode(),
                     createStateChangeIntent(context, ALARM_MANAGER_TAG, instance, null),
-                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE));
+        }
 
+        private void cancel(AlarmManager am, PendingIntent pendingIntent) {
             if (pendingIntent != null) {
-                AlarmManager am = (AlarmManager) context.getSystemService(ALARM_SERVICE);
                 am.cancel(pendingIntent);
                 pendingIntent.cancel();
             }
