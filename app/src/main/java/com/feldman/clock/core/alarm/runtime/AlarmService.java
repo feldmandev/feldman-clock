@@ -11,6 +11,7 @@ import com.feldman.clock.app.ClockApplication;
 import static com.feldman.clock.app.ClockApplication.getDefaultSharedPreferences;
 
 import android.annotation.SuppressLint;
+import android.app.Notification;
 import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
@@ -39,6 +40,9 @@ import com.feldman.clock.settings.SettingsDAO;
 import com.feldman.clock.core.analytics.Events;
 import com.feldman.clock.core.storage.provider.AlarmInstance;
 import com.feldman.clock.core.util.AlarmUtils;
+import com.feldman.clock.core.util.FileLog;
+import com.feldman.clock.core.util.NotificationUtils;
+import androidx.core.app.NotificationCompat;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -324,9 +328,17 @@ public class AlarmService extends Service {
             return Service.START_NOT_STICKY;
         }
 
-        Log.v("AlarmService.onStartCommand() with %s", intent.toString());
-        com.feldman.clock.core.util.FileLog.i("AlarmService", "onStartCommand: " + intent);
-        
+        Log.v("AlarmService", "onStartCommand() with " + intent);
+        FileLog.i("AlarmService", "onStartCommand: " + intent);
+
+        // AlarmReceiver always starts us with startForegroundService(), which contractually
+        // requires startForeground() within a few seconds on pain of
+        // ForegroundServiceDidNotStartInTimeException killing the process. Only the firing path
+        // used to call it, so every ordinary state transition -- including the one that arms the
+        // next alarm -- ran on a timer it could be killed for. Claim foreground state up front;
+        // the firing path replaces this placeholder with the real alarm notification.
+        startForegroundPlaceholder();
+
 
         final long instanceId = AlarmInstance.getId(intent.getData());
         try {
@@ -394,7 +406,31 @@ public class AlarmService extends Service {
             stopSelf();
         }
 
-        return Service.START_NOT_STICKY;
+        // If the system kills us mid-ring, come back and re-deliver the intent rather than
+        // leaving the alarm silently stopped.
+        return Service.START_REDELIVER_INTENT;
+    }
+
+    /**
+     * Enters the foreground immediately so the startForegroundService() contract is satisfied on
+     * every code path, not just the firing one.
+     */
+    private void startForegroundPlaceholder() {
+        try {
+            NotificationUtils.createChannel(this, NotificationUtils.FIRING_NOTIFICATION_CHANNEL_ID);
+            final Notification placeholder =
+                    new NotificationCompat.Builder(this, NotificationUtils.FIRING_NOTIFICATION_CHANNEL_ID)
+                            .setSmallIcon(R.drawable.ic_tab_alarm_static)
+                            .setContentTitle(getString(R.string.menu_alarm))
+                            .setPriority(NotificationCompat.PRIORITY_LOW)
+                            .setCategory(NotificationCompat.CATEGORY_ALARM)
+                            .setOngoing(true)
+                            .build();
+            startForeground(AlarmNotifications.ALARM_FIRING_NOTIFICATION_ID, placeholder);
+        } catch (Exception e) {
+            // Never let bookkeeping stop an alarm from ringing.
+            FileLog.e("AlarmService", "Failed to enter foreground", e);
+        }
     }
 
     @Override
