@@ -133,6 +133,9 @@ public class AlarmService extends Service {
     private Runnable mFlashRunnable;
 
     private AlarmInstance mCurrentAlarm = null;
+    // Whether we already hold foreground state, and therefore already have a notification
+    // posted under ALARM_FIRING_NOTIFICATION_ID that must not be overwritten.
+    private boolean mInForeground = false;
 
     private final BroadcastReceiver mActionsReceiver = new BroadcastReceiver() {
         @Override
@@ -416,6 +419,14 @@ public class AlarmService extends Service {
      * every code path, not just the firing one.
      */
     private void startForegroundPlaceholder() {
+        // Only ever needed to enter foreground state; once we are there the notification under
+        // this id belongs to whatever posted it. Re-posting would replace a ringing alarm's
+        // notification -- which carries the only Snooze and Dismiss buttons the user has -- with
+        // this actionless one, leaving an alarm that cannot be stopped. That happens easily: any
+        // second state-change broadcast arriving while an alarm rings re-enters onStartCommand.
+        if (mInForeground) {
+            return;
+        }
         try {
             NotificationUtils.createChannel(this, NotificationUtils.FIRING_NOTIFICATION_CHANNEL_ID);
             final Notification placeholder =
@@ -427,6 +438,7 @@ public class AlarmService extends Service {
                             .setOngoing(true)
                             .build();
             startForeground(AlarmNotifications.ALARM_FIRING_NOTIFICATION_ID, placeholder);
+            mInForeground = true;
         } catch (Exception e) {
             // Never let bookkeeping stop an alarm from ringing.
             FileLog.e("AlarmService", "Failed to enter foreground", e);
@@ -436,6 +448,7 @@ public class AlarmService extends Service {
     @Override
     public void onDestroy() {
         Log.v("AlarmService", "AlarmService.onDestroy() called");
+        mInForeground = false;
         super.onDestroy();
         if (mCurrentAlarm != null) {
             stopCurrentAlarm();
