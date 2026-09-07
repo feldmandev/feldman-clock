@@ -226,6 +226,15 @@ fun ClockAlarmListContent(
                             index == alarms.lastIndex -> ItemPosition.End
                             else -> ItemPosition.Middle
                         }
+                        // The label has to follow the container it sits on. Held at
+                        // onSurfaceVariant it stayed a muted grey-blue while an enabled row turned
+                        // primaryContainer underneath it, which is why a repeating alarm was the
+                        // one row you could not read.
+                        val rowContentColor = if (alarm.enabled) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
                         MotionCard(
                             position = position,
                             modifier = Modifier.clickable { editorAlarm = alarm },
@@ -237,6 +246,7 @@ fun ClockAlarmListContent(
                                 Icon(
                                     painter = rememberSymbolPainter("alarm"),
                                     contentDescription = null,
+                                    tint = rowContentColor,
                                     modifier = Modifier.size(28.dp)
                                 )
                                 Spacer(Modifier.width(14.dp))
@@ -244,12 +254,13 @@ fun ClockAlarmListContent(
                                     Text(
                                         formatAlarmTime(context, alarm.hour, alarm.minute),
                                         style = MaterialTheme.typography.headlineSmall,
+                                        color = rowContentColor,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         alarm.label.ifBlank { repeatLabel(alarm.repeatDays) },
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = rowContentColor.copy(alpha = 0.78f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
