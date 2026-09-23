@@ -18,10 +18,7 @@ class AlarmReceiver : BroadcastReceiver() {
             FileLog.v("AlarmReceiver", "WakeLock acquired")
 
             // Propagate the intent to the service
-            val serviceIntent = Intent(context, AlarmService::class.java)
-            serviceIntent.action = intent.action
-            serviceIntent.data = intent.data
-            serviceIntent.putExtras(intent)
+            val serviceIntent = Intent(intent).setClass(context, AlarmService::class.java)
 
             // Start as Foreground Service to bypass background restrictions
             try {

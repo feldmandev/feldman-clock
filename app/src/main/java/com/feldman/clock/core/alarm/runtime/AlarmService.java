@@ -348,21 +348,25 @@ public class AlarmService extends Service {
             switch (Objects.requireNonNull(intent.getAction())) {
                 case AlarmStateManager.CHANGE_STATE_ACTION -> {
                     Log.i("AlarmService", "onStartCommand received CHANGE_STATE_ACTION: " + intent);
-                    AlarmStateManager.handleIntent(this, intent);
+                    final boolean accepted = AlarmStateManager.handleIntent(this, intent);
 
                     // If state is changed to firing, actually fire the alarm!
                     final int alarmState = intent.getIntExtra(AlarmStateManager.ALARM_STATE_EXTRA, -1);
-                    if (alarmState == AlarmInstance.FIRED_STATE) {
+                    if (accepted && alarmState == AlarmInstance.FIRED_STATE) {
                         final ContentResolver cr = this.getContentResolver();
                         final AlarmInstance instance = AlarmInstance.getInstance(cr, instanceId);
                         if (instance == null) {
                             Log.e("AlarmService", "No instance found to start alarm: " + instanceId);
                             com.feldman.clock.core.util.FileLog.e("AlarmService", "No instance found to start alarm: " + instanceId);
-                            if (mCurrentAlarm != null) {
+                            if (mCurrentAlarm == null) {
                                 // Only release lock if we are not firing alarm
                                 AlarmAlertWakeLock.releaseCpuLock();
                             }
-                            stopSelf();
+                            break;
+                        }
+                        if (instance.mAlarmState != AlarmInstance.FIRED_STATE) {
+                            FileLog.i("AlarmService", "Not starting rejected fire for instance "
+                                    + instanceId + " in state " + instance.mAlarmState);
                             break;
                         }
 
@@ -379,7 +383,7 @@ public class AlarmService extends Service {
                         break;
                     }
                     stopCurrentAlarm();
-                    stopSelf();
+                    stopSelf(startId);
                 }
                 case STOP_ALARM_WITH_DOUBLE_VIBRATION_ACTION -> {
                     if (mCurrentAlarm != null && mCurrentAlarm.mId != instanceId) {
@@ -387,7 +391,7 @@ public class AlarmService extends Service {
                         break;
                     }
                     performDoubleVibration();
-                    stopSelf();
+                    stopSelf(startId);
                 }
                 case STOP_ALARM_WITH_SINGLE_VIBRATION_ACTION -> {
                     if (mCurrentAlarm != null && mCurrentAlarm.mId != instanceId) {
@@ -396,17 +400,20 @@ public class AlarmService extends Service {
                         break;
                     }
                     performSingleVibration();
-                    stopSelf();
+                    stopSelf(startId);
                 }
             }
         } catch (Exception e) {
             Log.e("AlarmService", "Error in onStartCommand", e);
             com.feldman.clock.core.util.FileLog.e("AlarmService", "Error in onStartCommand", e);
-            stopSelf();
+            stopSelf(startId);
         }
 
         if (mCurrentAlarm == null) {
-            stopSelf();
+            stopForeground(Service.STOP_FOREGROUND_REMOVE);
+            mInForeground = false;
+            AlarmAlertWakeLock.releaseCpuLock();
+            stopSelf(startId);
         }
 
         // If the system kills us mid-ring, come back and re-deliver the intent rather than
@@ -477,6 +484,7 @@ public class AlarmService extends Service {
         mCurrentAlarm = instance;
         try {
             AlarmNotifications.showAlarmNotification(this, mCurrentAlarm);
+            mInForeground = true;
         } catch (Exception e) {
              Log.e("AlarmService", "Failed to show alarm notification", e);
              com.feldman.clock.core.util.FileLog.e("AlarmService", "Failed to show alarm notification", e);
@@ -522,6 +530,8 @@ public class AlarmService extends Service {
         sendBroadcast(new Intent(ALARM_DONE_ACTION));
 
         stopForeground(Service.STOP_FOREGROUND_REMOVE);
+        // We are out of the foreground, so the next start must claim it again.
+        mInForeground = false;
 
         mCurrentAlarm = null;
         detachListeners();
@@ -547,6 +557,8 @@ public class AlarmService extends Service {
         sendBroadcast(new Intent(ALARM_DONE_ACTION));
 
         stopForeground(Service.STOP_FOREGROUND_REMOVE);
+        // We are out of the foreground, so the next start must claim it again.
+        mInForeground = false;
 
 
         mCurrentAlarm = null;
@@ -573,6 +585,8 @@ public class AlarmService extends Service {
         sendBroadcast(new Intent(ALARM_DONE_ACTION));
 
         stopForeground(Service.STOP_FOREGROUND_REMOVE);
+        // We are out of the foreground, so the next start must claim it again.
+        mInForeground = false;
 
 
         mCurrentAlarm = null;

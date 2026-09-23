@@ -119,17 +119,8 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
              if (upcoming != null) {
                  val providerAlarm = alarm.toProvider(getApplication())
                  if (providerAlarm.daysOfWeek.isRepeating()) {
-                     // Mark current instance as PREDISMISSED (dismissed before firing)
-                     upcoming.mAlarmState = ClockContract.InstancesColumns.PREDISMISSED_STATE
-                     AlarmInstance.updateInstance(contentResolver, upcoming)
-                     
-                     // Create a NEW instance for the next occurrence
-                     val reference = upcoming.alarmTime.clone() as Calendar
-                     reference.add(Calendar.MINUTE, 1)
-                     val nextInstance = providerAlarm.createInstanceAfter(reference)
-                     
-                     AlarmInstance.addInstance(contentResolver, nextInstance)
-                     AlarmStateManager.registerInstance(getApplication(), nextInstance, true)
+                     // Cancel this occurrence's timers as well as updating its displayed state.
+                     AlarmStateManager.setPreDismissState(getApplication(), upcoming)
                  } else {
                      // One-time: just disable
                      toggleAlarm(alarm, false)

@@ -566,8 +566,6 @@ public final class AlarmStateManager extends BroadcastReceiver {
             return;
         }
 
-        final int maxMissedAlarmRepeatCount = instance.mMissedAlarmRepeatLimit;
-
         // If the "Silence after" or the "Repeat missed alarms" feature has been set to "Never"
         // in Settings or in the expanded alarm view, the alarm is snoozed instead of marked as missed.
         Log.i("AlarmService", "Marking instance as MISSED: " + instance.mId);
@@ -603,11 +601,14 @@ public final class AlarmStateManager extends BroadcastReceiver {
      */
     public static void setPreDismissState(Context context, AlarmInstance instance) {
         Log.i("AlarmService", "Setting predismissed state to instance " + instance.mId);
+        FileLog.i("AlarmStateManager", "-> PREDISMISSED instance " + instance.mId);
 
         // Stop alarm if this instance is firing it; a single vibration will be performed if enabled in settings
         // to indicate that the alarm is correctly dismissed.
         if (SettingsDAO.areSnoozedOrDismissedAlarmVibrationsEnabled(getDefaultSharedPreferences(context))) {
             AlarmService.stopAlarmWithSingleVibration(context, instance);
+        } else {
+            AlarmService.stopAlarm(context, instance);
         }
 
         // Update alarm in database
@@ -776,6 +777,19 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 // because it will get activated by by the below code
                 Objects.requireNonNull(alarm).enabled = true;
                 Alarm.updateAlarm(cr, alarm);
+            } else if (!currentTime.after(missedTTL)) {
+                // Already missed, and still inside its time-to-live. Falling through would reach
+                // the time-sensitive fixup below and call setMissedState again, which re-posts the
+                // missed notification. registerInstance runs from fixAlarmInstances on every boot,
+                // time change, timezone change and locale change, so the user was re-alerted about
+                // the same missed alarms over and over for MISSED_TIME_TO_LIVE_HOUR_OFFSET hours.
+                // Nothing needs redoing here; just keep the cleanup timer armed.
+                scheduleInstanceStateChange(context, missedTTL, instance,
+                        AlarmInstance.DISMISSED_STATE);
+                if (updateNextAlarm) {
+                    updateNextAlarm(context);
+                }
+                return;
             }
         } else if (instance.mAlarmState == AlarmInstance.PREDISMISSED_STATE) {
             if (currentTime.before(alarmTime)) {
@@ -995,7 +1009,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         }
     }
 
-    public static void handleIntent(Context context, Intent intent) {
+    public static boolean handleIntent(Context context, Intent intent) {
         final String action = intent.getAction();
         Log.v("AlarmService", "AlarmStateManager received intent " + intent);
         if (CHANGE_STATE_ACTION.equals(action)) {
@@ -1003,12 +1017,36 @@ public final class AlarmStateManager extends BroadcastReceiver {
             AlarmInstance instance = AlarmInstance.getInstance(context.getContentResolver(), AlarmInstance.getId(uri));
             if (instance == null) {
                 Log.e("AlarmService", "Can not change state for unknown instance: " + uri);
-                return;
+                return false;
             }
 
             int globalId = SettingsDAO.getGlobalIntentId(getDefaultSharedPreferences(context));
             int intentId = intent.getIntExtra(ALARM_GLOBAL_ID_EXTRA, -1);
             int alarmState = intent.getIntExtra(ALARM_STATE_EXTRA, -1);
+            // AlarmManager broadcasts can already be queued when dismiss/snooze cancels them.
+            // Never let those old callbacks revive a completed occurrence or undo a snooze.
+            if (alarmState == AlarmInstance.FIRED_STATE) {
+                final Alarm parent = instance.mAlarmId == null ? null
+                        : Alarm.getAlarm(context.getContentResolver(), instance.mAlarmId);
+                if (instance.mAlarmState > AlarmInstance.FIRED_STATE
+                        || (parent != null && !parent.enabled)
+                        || getCurrentTime().before(instance.getAlarmTime())) {
+                    FileLog.i("AlarmStateManager", "Ignoring obsolete fire for instance "
+                            + instance.mId + " in state " + instance.mAlarmState);
+                    return false;
+                }
+            }
+            if (intent.hasCategory(ALARM_MANAGER_TAG)) {
+                if (alarmState == AlarmInstance.NOTIFICATION_STATE
+                        && instance.mAlarmState != AlarmInstance.SILENT_STATE
+                        && instance.mAlarmState != AlarmInstance.NOTIFICATION_STATE) {
+                    return false;
+                }
+                if (alarmState == AlarmInstance.MISSED_STATE
+                        && instance.mAlarmState != AlarmInstance.FIRED_STATE) {
+                    return false;
+                }
+            }
             if (intentId != globalId) {
                 Log.i("AlarmService", "IntentId: " + intentId + " GlobalId: " + globalId + " AlarmState: " + alarmState);
                 // The global id is bumped on every boot, time change, locale change and package
@@ -1021,7 +1059,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 if (!isFiring && !intent.hasCategory(ALARM_DISMISS_TAG)
                         && !intent.hasCategory(ALARM_SNOOZE_TAG)) {
                     Log.i("AlarmService", "Ignoring old Intent");
-                    return;
+                    return false;
                 }
                 if (isFiring) {
                     FileLog.w("AlarmStateManager", "Firing instance " + instance.mId
@@ -1043,6 +1081,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
             } else {
                 registerInstance(context, instance, true);
             }
+            return true;
         } else if (SHOW_AND_DISMISS_ALARM_ACTION.equals(action)) {
             Uri uri = intent.getData();
             AlarmInstance instance = AlarmInstance.getInstance(context.getContentResolver(), AlarmInstance.getId(uri));
@@ -1054,7 +1093,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 if (id != -1) {
                     NotificationManagerCompat.from(context).cancel(id);
                 }
-                return;
+                return false;
             }
 
             long alarmId = instance.mAlarmId == null ? Alarm.INVALID_ID : instance.mAlarmId;
@@ -1067,6 +1106,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
             deleteInstanceAndUpdateParent(context, instance);
         }
+        return false;
     }
 
     /**
