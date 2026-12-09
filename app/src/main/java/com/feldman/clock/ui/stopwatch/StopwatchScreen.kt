@@ -8,6 +8,13 @@ import com.feldman.clock.ui.components.ExpressiveContentSurface
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
@@ -60,145 +67,110 @@ import com.feldman.clock.app.navigation.Dest
 import com.feldman.motion.feldmanFont
 
 @Composable
-private fun StopwatchNarrowLayout(
-    viewModel: StopwatchViewModel = viewModel()
-) {
+private fun StopwatchNarrowLayout(viewModel: StopwatchViewModel = viewModel()) {
     val uiState by viewModel.uiState.collectAsState()
-    val isRunning = uiState.status == Stopwatch.State.RUNNING
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 12.dp)
-            .padding(bottom = 180.dp)
+    val running = uiState.status == Stopwatch.State.RUNNING
+    val active = uiState.status != Stopwatch.State.RESET
+    val primaryLabel = when (uiState.status) {
+        Stopwatch.State.RUNNING -> R.string.sw_pause_button
+        Stopwatch.State.PAUSED -> R.string.sw_resume_button
+        else -> R.string.sw_start_button
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = LocalBottomBarHeight.current + 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Timer display
-        Text(
-            text = formatStopwatchTime(uiState.totalTimeInMillis),
-            style = typography.displayLarge.copy(
-                fontSize = 80.sp,
-                fontWeight = FontWeight.Light,
-                fontFamily = feldmanFont,
-                fontFeatureSettings = "tnum"
-            ),
-            color = colorScheme.onBackground,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            softWrap = false,
-            autoSize = TextAutoSize.StepBased(
-                minFontSize = 36.sp,
-                maxFontSize = 80.sp,
-                stepSize = 1.sp
-            ),
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .height(150.dp),
-        ) {
-            if (uiState.laps.size > 1) {
-                itemsIndexed(uiState.laps) { index, lap ->
-                    LapItem(
-                        lap = lap,
-                        index = index,
-                        total = uiState.laps.size,
-                        isLatest = lap.lapNumber == uiState.laps.size
+        item {
+            StopwatchDial(uiState.totalTimeInMillis)
+            Spacer(Modifier.height(20.dp))
+            MotionButton(
+                text = stringResource(primaryLabel),
+                icon = if (running) "pause" else "play_arrow",
+                onClick = { viewModel.toggleStartPause() },
+                modifier = Modifier.fillMaxWidth(),
+                height = 68.dp,
+                iconSize = 28.dp,
+                fontSize = 23.sp,
+                defaultState = MotionButtonState(
+                    backgroundColor = colorScheme.primary,
+                    contentColor = colorScheme.onPrimary,
+                    cornerRadius = 50f
+                )
+            )
+            if (active) {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MotionButton(
+                        text = stringResource(R.string.reset),
+                        icon = "restart_alt",
+                        onClick = { viewModel.reset() },
+                        modifier = Modifier.weight(1f),
+                        height = 52.dp,
+                        defaultState = MotionButtonState(backgroundColor = colorScheme.surfaceContainerHigh,
+                            contentColor = colorScheme.onSurface, cornerRadius = 50f)
                     )
-                    Spacer(Modifier.height(2.dp))
+                    if (running) {
+                        MotionButton(
+                            text = stringResource(R.string.sw_lap_button),
+                            icon = painterResource(R.drawable.ic_laps),
+                            onClick = { viewModel.lap() },
+                            modifier = Modifier.weight(1f),
+                            height = 52.dp,
+                            defaultState = MotionButtonState(backgroundColor = colorScheme.secondaryContainer,
+                                contentColor = colorScheme.onSecondaryContainer, cornerRadius = 50f)
+                        )
+                    }
                 }
             }
+            Spacer(Modifier.height(16.dp))
         }
-
-        Spacer(Modifier.height(32.dp))
-
-        // START / STOP BUTTON
-        MotionButton(
-            text = if (isRunning) "Stop" else "Start",
-            icon = if (isRunning) "pause" else "play_arrow",
-            onClick = { viewModel.toggleStartPause() },
-            selected = isRunning,
-            modifier = Modifier.fillMaxWidth(),
-            height = 120.dp,
-            iconSize = 36.dp,
-            fontSize = 30.sp,
-            defaultState = MotionButtonState(
-                backgroundColor = colorScheme.tertiaryContainer,
-                contentColor = colorScheme.onTertiaryContainer,
-                cornerRadius = 60f, // Converted to Float
-                fontAxes = FontAxes(weight = 500, width = 100f, round = 300f)
-            ),
-            selectedState = MotionButtonState(
-                backgroundColor = Color(0xFFFF7165),
-                contentColor = Color(0xff490002),
-                cornerRadius = 36f,
-                fontAxes = FontAxes(weight = 500, width = 110f, round = 300f)
-            ),
-            selectedPressedState = MotionButtonState(
-                backgroundColor = Color(0xFFFF7165),
-                contentColor = Color(0xff490002),
-                cornerRadius = 24f,
-                fontAxes = FontAxes(weight = 400, width = 90f, round = 300f)
-            )
-        )
-
-        if (uiState.status == Stopwatch.State.PAUSED || isRunning) {
-            Spacer(Modifier.height(6.dp))
-            // RESET BUTTON
-            MotionButton(
-                text = "Reset",
-                icon = "restart_alt",
-                onClick = { viewModel.reset() },
-                modifier = Modifier.fillMaxWidth(),
-                height = 100.dp,
-                iconSize = 36.dp,
-                fontSize = 30.sp,
-                defaultState = MotionButtonState(
-                    backgroundColor = colorScheme.surfaceVariant,
-                    contentColor = colorScheme.onSurfaceVariant,
-                    cornerRadius = 50f,
-                    fontAxes = FontAxes(weight = 500, width = 100f, round = 300f)
-                ),
-                defaultPressedState = MotionButtonState(
-                    backgroundColor = colorScheme.surfaceVariant,
-                    contentColor = colorScheme.onSurfaceVariant,
-                    cornerRadius = 32f,
-                    fontAxes = FontAxes(weight = 400, width = 125f, round = 300f)
-                )
-            )
-        }
-
-        if (isRunning) {
-            Spacer(Modifier.height(6.dp))
-            // LAP BUTTON
-            MotionButton(
-                text = "Lap",
-                icon = painterResource(R.drawable.ic_laps),
-                onClick = { viewModel.lap() },
-                modifier = Modifier.fillMaxWidth(),
-                height = 100.dp,
-                iconSize = 36.dp,
-                fontSize = 30.sp,
-                defaultState = MotionButtonState(
-                    backgroundColor = colorScheme.secondaryContainer,
-                    contentColor = colorScheme.onSecondaryContainer,
-                    cornerRadius = 50f,
-                    fontAxes = FontAxes(weight = 500, width = 100f, round = 300f)
-                ),
-                defaultPressedState = MotionButtonState(
-                    backgroundColor = colorScheme.secondaryContainer,
-                    contentColor = colorScheme.onSecondaryContainer,
-                    cornerRadius = 32f,
-                    fontAxes = FontAxes(weight = 400, width = 125f, round = 300f)
-                )
-            )
+        if (uiState.laps.size > 1) {
+            itemsIndexed(uiState.laps) { index, lap ->
+                LapItem(lap = lap, index = index, total = uiState.laps.size, isLatest = lap.lapNumber == uiState.laps.size)
+                Spacer(Modifier.height(2.dp))
+            }
         }
     }
 }
+
+@Composable
+private fun StopwatchDial(elapsedMillis: Long) {
+    val active = colorScheme.primary
+    val inactive = colorScheme.onPrimaryContainer.copy(alpha = .22f)
+    Box(
+        modifier = Modifier.sizeIn(maxWidth = 290.dp).fillMaxWidth().aspectRatio(1f)
+            .background(colorScheme.primaryContainer, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize().padding(13.dp)) {
+            val radius = size.minDimension / 2f - 3.dp.toPx()
+            val second = (elapsedMillis / 1_000L % 60).toInt()
+            for (index in 0 until 60) {
+                val angle = (index / 60.0 * 2 * Math.PI - Math.PI / 2)
+                val direction = Offset(kotlin.math.cos(angle).toFloat(), kotlin.math.sin(angle).toFloat())
+                val major = index % 5 == 0
+                val tick = if (major) 12.dp.toPx() else 5.dp.toPx()
+                drawLine(
+                    color = if (index < second) active else inactive,
+                    start = center + direction * (radius - tick), end = center + direction * radius,
+                    strokeWidth = if (major) 3.dp.toPx() else 2.dp.toPx(), cap = StrokeCap.Round
+                )
+            }
+            val hand = (elapsedMillis % 60_000L) / 60_000.0 * Math.PI * 2 - Math.PI / 2
+            drawCircle(active, radius = 5.dp.toPx(), center = center + Offset(kotlin.math.cos(hand).toFloat(), kotlin.math.sin(hand).toFloat()) * radius)
+        }
+        Text(
+            text = formatStopwatchTime(elapsedMillis),
+            modifier = Modifier.fillMaxWidth(.77f),
+            color = colorScheme.onPrimaryContainer,
+            style = typography.displayMedium.copy(fontFamily = feldmanFont, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+            textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+            autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 48.sp, stepSize = 1.sp)
+        )
+    }
+}
+
 @Composable
 private fun StopwatchWideLayout(
     viewModel: StopwatchViewModel

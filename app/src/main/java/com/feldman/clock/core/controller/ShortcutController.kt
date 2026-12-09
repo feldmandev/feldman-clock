@@ -52,6 +52,8 @@ internal class ShortcutController(private val context: Context) {
             val stopwatch = createStopwatchShortcut()
             val standby = createStandbyShortcut()
             shortcutManager.setDynamicShortcuts(listOf(alarm, timer, stopwatch, standby))
+        } catch (_: UnsupportedOperationException) {
+            Log.i("ShortcutController", "Launcher does not support publishing shortcuts")
         } catch (e: IllegalStateException) {
             Log.wtf("ShortcutController", e)
         }
@@ -151,6 +153,8 @@ internal class ShortcutController(private val context: Context) {
             }
             try {
                 shortcutManager.updateShortcuts(listOf(createStopwatchShortcut()))
+            } catch (_: UnsupportedOperationException) {
+                Log.i("ShortcutController", "Launcher does not support updating shortcuts")
             } catch (e: IllegalStateException) {
                 Log.wtf("ShortcutController", e)
             }
