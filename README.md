@@ -61,7 +61,10 @@ key can use them. Both are on-device only — nothing travels over a network.
 
 ## Source and builds
 
-Requirements: **JDK 17** and the **Android SDK for API 37**.
+Requirements: **JDK 21** and the **Android SDK for API 37.1**.
+
+The local Maven repository under `third_party/maven` pins the Motion Android
+artifact and its sources from the November 17 Clock build.
 
 Debug builds need no extra configuration:
 

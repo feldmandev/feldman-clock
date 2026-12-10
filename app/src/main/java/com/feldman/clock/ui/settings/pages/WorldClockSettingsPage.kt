@@ -19,7 +19,7 @@ import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.settings.rememberBooleanPreference
 import com.feldman.clock.ui.settings.rememberStringPreference
 import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,7 +53,7 @@ fun WorldClockSettingsPage(
         else -> "2"
     }
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = "World Clock Settings",
@@ -62,9 +62,9 @@ fun WorldClockSettingsPage(
             )
         }
     ) {
-        title("City Sorting")
-        section {
-            dropdownItem(
+        Title("City Sorting")
+        Section {
+            DropdownItem(
                 label = "Sort Cities",
                 options = listOf("Ascending Time Zone", "Descending Time Zone", "Name", "Manually"),
                 selected = formatCitySort(sortCities),
@@ -72,15 +72,15 @@ fun WorldClockSettingsPage(
             )
         }
 
-        title("Home Clock")
-        section {
-            switchItem(
+        Title("Home Clock")
+        Section {
+            SwitchItem(
                 title = "Automatic Home Clock",
                 description = "Show head clock when in new city",
                 checked = autoHomeClock,
                 onCheckedChange = { autoHomeClock = it }
             )
-            pageItem(
+            PageItem(
                 title = "Home Time Zone",
                 description = if (homeTimeZone.isEmpty()) "Not set" else homeTimeZone,
                 icon = painterResource(R.drawable.ic_public),
@@ -88,6 +88,6 @@ fun WorldClockSettingsPage(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(100.dp)) }
+        Item { Spacer(modifier = Modifier.height(100.dp)) }
     }
 }

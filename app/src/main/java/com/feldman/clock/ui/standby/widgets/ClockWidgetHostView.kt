@@ -106,7 +106,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.geometry.Rect
 import androidx.lifecycle.lifecycleScope
 // import com.feldman.clock.ui.standby.activities.WidgetPickerActivity
-import com.feldman.motion.AppTheme
+import com.feldman.motion.MotionTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -333,7 +333,7 @@ class ClockWidgetHostActivity : ComponentActivity() {
         }
 
         setContent {
-            AppTheme {
+            MotionTheme {
                 val context = LocalContext.current
                 
                 Box(modifier = Modifier.fillMaxSize()) {

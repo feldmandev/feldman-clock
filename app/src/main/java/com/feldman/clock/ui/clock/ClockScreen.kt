@@ -1,5 +1,9 @@
 package com.feldman.clock.ui.clock
 
+import com.feldman.motion.MotionItemPosition
+
+import com.feldman.motion.MotionCard
+
 import com.feldman.clock.R
 import com.feldman.clock.ui.theme.expressiveChromeColor
 import com.feldman.clock.ui.components.ClockAppBarIconButton
@@ -12,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -56,9 +61,9 @@ import com.feldman.clock.app.navigation.Dest
 import com.feldman.clock.ui.alarm.HardSwipeRow
 import com.feldman.clock.ui.clock.model.City
 import com.feldman.clock.core.util.isScreenWide
-import com.feldman.motion.INNER_CORNER_RADIUS
-import com.feldman.motion.ITEM_SPACER
-import com.feldman.motion.OUTER_CORNER_RADIUS
+import com.feldman.motion.LocalMotionNavigationPreview
+import com.feldman.motion.MotionBottomBarSpacer
+import com.feldman.motion.MotionSectionDefaults
 import java.text.DateFormatSymbols
 import java.util.*
 
@@ -97,7 +102,9 @@ fun ClockScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { viewModel.refreshWeather() }
 
-    LaunchedEffect(Unit) {
+    val previewing = LocalMotionNavigationPreview.current
+    LaunchedEffect(previewing) {
+        if (previewing) return@LaunchedEffect
         onFabClick { showCityPicker = true }
         if (viewModel.hasLocationPermission()) {
             viewModel.refreshWeather()
@@ -138,7 +145,7 @@ fun ClockScreen(
             )
         }
     ) { innerPadding ->
-        ExpressiveContentSurface(modifier = Modifier.padding(innerPadding)) {
+        ExpressiveContentSurface(modifier = Modifier.padding(innerPadding), chromeColor = colorScheme.background) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -162,9 +169,9 @@ fun ClockScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(ITEM_SPACER),
-                            verticalArrangement = Arrangement.spacedBy(ITEM_SPACER),
-                            contentPadding = PaddingValues(bottom = 116.dp)
+                            horizontalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing),
+                            verticalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing),
+                            contentPadding = PaddingValues()
                         ) {
                             itemsIndexed(items = cities, key = { _, city -> city.id }) { index, city ->
                                 val shape = connectedCardShape(index, cities.size, columns = 3)
@@ -180,12 +187,13 @@ fun ClockScreen(
                                     )
                                 }
                             }
+                            item(span = { GridItemSpan(maxLineSpan) }) { MotionBottomBarSpacer() }
                         }
                     } else {
                         LazyColumn(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(ITEM_SPACER),
-                            contentPadding = PaddingValues(bottom = 116.dp)
+                            verticalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing),
+                            contentPadding = PaddingValues()
                         ) {
                             itemsIndexed(items = cities, key = { _, city -> city.id }) { index, city ->
                                 val shape = connectedCardShape(index, cities.size, columns = 1)
@@ -201,6 +209,7 @@ fun ClockScreen(
                                     )
                                 }
                             }
+                            item { MotionBottomBarSpacer() }
                         }
                     }
                 } else {
@@ -365,13 +374,12 @@ fun CityCard(
         }
     }
     val timeStr = DateFormat.format("HH:mm", calendar).toString()
-    Card(
+    MotionCard(
+        position = MotionItemPosition.Alone,
+        contentPadding = 0.dp,
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = colorScheme.surfaceContainerHigh
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+        containerColor = colorScheme.surfaceContainerHigh
     ) {
         Row(
             modifier = Modifier
@@ -438,7 +446,7 @@ fun CityCard(
 }
 
 private fun connectedCardShape(index: Int, count: Int, columns: Int): Shape {
-    if (count == 1) return RoundedCornerShape(OUTER_CORNER_RADIUS)
+    if (count == 1) return RoundedCornerShape(MotionSectionDefaults.OuterCornerRadius)
 
     val row = index / columns
     val column = index % columns
@@ -446,10 +454,10 @@ private fun connectedCardShape(index: Int, count: Int, columns: Int): Shape {
     val lastColumnInRow = minOf(columns - 1, count - row * columns - 1)
 
     return RoundedCornerShape(
-        topStart = if (row == 0 && column == 0) OUTER_CORNER_RADIUS else INNER_CORNER_RADIUS,
-        topEnd = if (row == 0 && column == lastColumnInRow) OUTER_CORNER_RADIUS else INNER_CORNER_RADIUS,
-        bottomStart = if (row == lastRow && column == 0) OUTER_CORNER_RADIUS else INNER_CORNER_RADIUS,
-        bottomEnd = if (index == count - 1) OUTER_CORNER_RADIUS else INNER_CORNER_RADIUS
+        topStart = if (row == 0 && column == 0) MotionSectionDefaults.OuterCornerRadius else MotionSectionDefaults.InnerCornerRadius,
+        topEnd = if (row == 0 && column == lastColumnInRow) MotionSectionDefaults.OuterCornerRadius else MotionSectionDefaults.InnerCornerRadius,
+        bottomStart = if (row == lastRow && column == 0) MotionSectionDefaults.OuterCornerRadius else MotionSectionDefaults.InnerCornerRadius,
+        bottomEnd = if (index == count - 1) MotionSectionDefaults.OuterCornerRadius else MotionSectionDefaults.InnerCornerRadius
     )
 }
 
@@ -492,15 +500,14 @@ fun HardSwipeRowClock(
                 else -> Alignment.CenterEnd
             }
 
-            Card(
+            MotionCard(
+                position = MotionItemPosition.Alone,
+                contentPadding = 0.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(height),
                 shape = shapes.large,
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFFF7165)
-                ),
-                elevation = CardDefaults.cardElevation(0.dp)
+                containerColor = Color(0xFFFF7165)
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
@@ -603,12 +610,14 @@ fun CityPickerDialog(
                         }
                     } else {
                         items(citiesToShow) { city ->
-                            Surface(
+                            MotionCard(
+                                position = MotionItemPosition.Alone,
+                                contentPadding = 0.dp,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onCitySelected(city) },
                                 shape = shapes.medium,
-                                color = colorScheme.surfaceVariant
+                                containerColor = colorScheme.surfaceVariant
                             ) {
                                 Row(
                                     modifier = Modifier

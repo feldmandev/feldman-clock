@@ -26,7 +26,7 @@ import com.feldman.clock.ui.standby.util.text.slantForIndex
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import com.feldman.clock.core.data.standby.UiColors
-import com.feldman.motion.feldmanFont
+import com.feldman.motion.MotionFonts
 
 
 @Composable
@@ -71,7 +71,7 @@ fun DigitalClock(
 
                 pushStyle(
                     SpanStyle(
-                        fontFamily = feldmanFont(
+                        fontFamily = MotionFonts.feldman(
                             weight = weight,
                             width = fontWidth,
                             slant = slant
@@ -93,7 +93,7 @@ fun DigitalClock(
             softWrap = false,
             overflow = TextOverflow.Clip,
             style = TextStyle(
-                fontFamily = feldmanFont,
+                fontFamily = MotionFonts.Default,
                 fontWeight = FontWeight(weight.coerceIn(100, 900)),
                 platformStyle = PlatformTextStyle(includeFontPadding = false)
             ),

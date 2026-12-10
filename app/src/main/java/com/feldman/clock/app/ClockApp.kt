@@ -1,59 +1,44 @@
 package com.feldman.clock.app
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.feldman.clock.R
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.graphics.ExperimentalAnimationGraphicsApi
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LargeFloatingActionButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidableCompositionLocal
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.zIndex
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.feldman.clock.ui.LocalActivityIntent
+import com.feldman.clock.ui.LocalFabExpandSource
+import com.feldman.motion.rememberMotionExpandState
+import com.feldman.motion.motionExpandSource
 import com.feldman.clock.ui.LocalSetFabClick
 import com.feldman.clock.ui.LocalShowSnackbar
 import com.feldman.clock.ui.ShowSnackbar
@@ -69,97 +54,42 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.feldman.clock.core.util.NotificationPermissionHelper
-import com.feldman.clock.ui.theme.expressiveChromeColor
-import com.feldman.clock.ui.settings.settingsChromeColor
-import com.feldman.motion.MotionLevel
-import com.feldman.motion.MotionThemeRepository
-import com.feldman.motion.rememberExpressiveDesign
-import com.feldman.motion.MotionBottomBarHost
-import com.feldman.motion.FloatingToolbarDefaults
-import com.feldman.motion.LocalBottomBarHeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import com.feldman.motion.MotionDest
-import com.feldman.motion.rememberMotionNavigationState
-import com.feldman.motion.MotionNavigator
-import kotlinx.parcelize.IgnoredOnParcel
-import kotlinx.parcelize.Parcelize
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.Transient
 
 // Navigation imports
 import com.feldman.clock.app.navigation.Dest
-import com.feldman.clock.app.navigation.DestBackStack
-import com.feldman.clock.app.navigation.AppNavHost
-import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
-import androidx.navigationevent.NavigationEventDispatcherOwner
-import com.feldman.clock.core.util.isScreenWide
+import com.feldman.clock.app.navigation.destinations
+import com.feldman.clock.ui.settings.navigation.SettingsDestination
+import com.feldman.clock.ui.settings.navigation.settingsDestinations
+import com.feldman.motion.rememberMotionDestBackStack
+import com.feldman.motion.MotionNavFlow
+import com.feldman.motion.MotionFloatingToolbarDefaults
+import com.feldman.motion.rememberMotionExpressiveDesign
+import com.feldman.motion.MotionSnackbarHost
+import com.feldman.motion.MotionNavFlowDefaultNavigation
 import kotlinx.coroutines.flow.first
-import com.feldman.motion.MotionNavigationBar
-
-@Parcelize
-@Serializable
-private data object BottomBarHostDest : MotionDest {
-    @IgnoredOnParcel
-    @Transient
-    override val label = "Clock"
-    @IgnoredOnParcel
-    @Transient
-    override val filledIcon = R.drawable.ic_tab_clock_static
-    @IgnoredOnParcel
-    @Transient
-    override val outlineIcon = R.drawable.ic_tab_clock_static
-
-    @Composable
-    override fun Content(
-        onNavigate: MotionNavigator,
-        onBack: () -> Unit,
-        searchQuery: String,
-        onFabAction: ((() -> Unit) -> Unit) -> Unit
-    ) = Unit
-}
+import com.feldman.motion.MotionIcons
+import com.feldman.motion.MotionSymbolAxes
+import com.feldman.motion.rememberMotionIconPainter
 
 private fun notificationStartDestination(intent: Intent?): Dest? = when (intent?.action) {
     MainActivity.ACTION_SHOW_CLOCK -> Dest.Clock
@@ -332,109 +262,33 @@ fun HourglassIcon(
 
 
 
-@OptIn(ExperimentalAnimationGraphicsApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ClockBottomBarItems(
-    destinations: List<Dest>,
-    currentDestination: Dest,
-    onNavigate: (Dest) -> Unit
+fun ClockApp(
+    intent: Intent? = null,
+    startDestination: MotionDest = Dest.Alarm,
+    onRootBack: (() -> Unit)? = null
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        destinations.forEach { destination ->
-            val selected = currentDestination == destination
-            Surface(
-                onClick = { if (!selected) onNavigate(destination) },
-                shape = RoundedCornerShape(24.dp),
-                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            ) {
-                Row(
-                    modifier = Modifier
-                        .height(48.dp)
-                        .padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    when (destination) {
-                        Dest.Timer -> HourglassIcon(selected = selected, size = 20.dp)
-                        else -> {
-                            val icon = if (selected && destination.animatedIcon != null) {
-                                val animatedIcon = AnimatedImageVector.animatedVectorResource(destination.animatedIcon!!)
-                                rememberAnimatedVectorPainter(animatedIcon, true)
-                            } else {
-                                painterResource(destination.outlineIcon ?: destination.filledIcon ?: R.drawable.ic_tab_clock_static)
-                            }
-                            Icon(
-                                painter = icon,
-                                contentDescription = destination.label,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    AnimatedVisibility(
-                        visible = selected,
-                        enter = fadeIn() + expandHorizontally(),
-                        exit = fadeOut() + shrinkHorizontally()
-                    ) {
-                        Text(
-                            text = destination.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.padding(start = 6.dp)
-                        )
-                    }
-                }
-            }
+    val context = LocalContext.current
+    val initialDestination = remember { notificationStartDestination(intent) ?: startDestination }
+    val root = generateSequence(initialDestination) { it.parent }.last()
+    val backStack = rememberMotionDestBackStack(
+        if (root == Dest.SetupWelcome) root else initialDestination
+    )
+    var setupResumed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(backStack) {
+        if (!setupResumed) {
+            if (root == Dest.SetupWelcome) backStack.navigateTo(initialDestination)
+            setupResumed = true
         }
     }
-}
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationGraphicsApi::class,
-    ExperimentalMaterial3ExpressiveApi::class
-)
-@Composable
-fun ClockApp(intent: Intent? = null, startDestination: Dest = Dest.Alarm) {
-    val context = LocalContext.current
-
-    val isWide = isScreenWide()
-    val expressiveDesign = rememberExpressiveDesign()
-    val motionLevel by remember(context) { MotionThemeRepository(context).motionLevel }
-        .collectAsState(initial = MotionLevel.MEDIUM)
-
-    val bottomNavItems = remember {
+    val navigationDestinations = remember {
         listOf(Dest.Alarm, Dest.Clock, Dest.Timer, Dest.Stopwatch)
     }
-    val backStack = remember { DestBackStack(notificationStartDestination(intent) ?: startDestination) }
-    val navigationState = rememberMotionNavigationState(
-        backStack = backStack.backStack,
-        topLevelDestinations = bottomNavItems,
-        motionLevel = motionLevel,
-        showsBottomBar = { destination ->
-            bottomNavItems.any { it::class == destination::class }
-        }
-    )
-    val navHost = remember(backStack, navigationState) {
-        movableContentOf {
-            AppNavHost(
-                backStack = backStack,
-                onNavigate = { destination ->
-                    val completesSetup = destination == Dest.Alarm &&
-                        backStack.backStack.lastOrNull() == Dest.SetupDone
-                    if (completesSetup) {
-                        backStack.reset(Dest.Alarm, useFadeTransition = true)
-                    } else {
-                        backStack.navigate(destination)
-                    }
-                },
-                navigationState = navigationState,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-    }
+    val visibleDestination = backStack.backStack.lastOrNull() ?: initialDestination
+    val destination = visibleDestination as? Dest
     val snackbarHostState = remember { SnackbarHostState() }
-    var bottomBarHeight by remember { mutableStateOf(0.dp) }
     val scope = rememberCoroutineScope()
-
     var onFabClick: (() -> Unit)? by remember { mutableStateOf(null) }
     var showPermissionDialog by remember { mutableStateOf(false) }
 
@@ -442,7 +296,7 @@ fun ClockApp(intent: Intent? = null, startDestination: Dest = Dest.Alarm) {
         if (intent != null) {
             when (intent.action) {
                 MainActivity.ACTION_SHOW_CLOCK -> {
-                    backStack.reset(Dest.Clock)
+                    backStack.resetTo(Dest.Clock)
                 }
                 TimerConstants.ACTION_SHOW_EXPIRED_TIMERS -> {
                     backStack.navigate(Dest.ExpiredTimers)
@@ -472,32 +326,6 @@ fun ClockApp(intent: Intent? = null, startDestination: Dest = Dest.Alarm) {
         }
     }
 
-    val railItems = listOf(
-        Dest.Alarm,
-        Dest.Clock,
-        Dest.Timer,
-        Dest.Stopwatch,
-        Dest.Settings
-    )
-
-    // Current top dest
-    val currentDestination = backStack.currentTop
-    val visibleDestination = backStack.backStack.lastOrNull() ?: currentDestination
-    val isSettingsFlow = currentDestination == Dest.Settings
-    val isTab = if (isWide) {
-        railItems.contains(currentDestination)
-    } else {
-        bottomNavItems.contains(visibleDestination)
-    }
-
-    val destinationChromeColor = settingsChromeColor(visibleDestination)
-    val chromeColor = destinationChromeColor ?: if (!isTab) {
-        MaterialTheme.colorScheme.background
-    } else {
-        expressiveChromeColor(
-            if (isWide) NavigationBarDefaults.containerColor else MaterialTheme.colorScheme.background
-        )
-    }
     var hasPermission by remember { mutableStateOf(NotificationPermissionHelper.hasNotificationPermission(context)) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -513,7 +341,7 @@ fun ClockApp(intent: Intent? = null, startDestination: Dest = Dest.Alarm) {
         }
     }
     
-    LaunchedEffect(currentDestination, hasPermission) {
+    LaunchedEffect(visibleDestination, hasPermission) {
         showPermissionDialog = false
     }
 
@@ -551,291 +379,114 @@ fun ClockApp(intent: Intent? = null, startDestination: Dest = Dest.Alarm) {
         )
     }
 
+
+    val fabExpandSource = rememberMotionExpandState().apply { cornerRadius = 16.dp }
+    val expressive = rememberMotionExpressiveDesign()
     val fabEnabled = visibleDestination !in listOf(Dest.Alarm, Dest.Timer) || hasPermission
-    val fabShape = RoundedCornerShape(28.dp)
-    val fabContainerColor = if (fabEnabled) {
-        MaterialTheme.colorScheme.tertiaryContainer
+    val fabIcon = destination?.fabIcon
+    val fabIconPainter = if (fabIcon == null || fabIcon == R.drawable.ic_add) {
+        rememberMotionIconPainter(MotionIcons.Outlined.Add, MotionSymbolAxes(weight = 250, fill = 0f))
     } else {
-        MaterialTheme.colorScheme.surfaceVariant
+        painterResource(fabIcon)
     }
-    val fabContentColor = if (fabEnabled) {
-        MaterialTheme.colorScheme.onTertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
+    val fabContainerColor = when {
+        !fabEnabled -> MaterialTheme.colorScheme.surfaceVariant
+        expressive -> MaterialTheme.colorScheme.tertiaryContainer
+        else -> MaterialTheme.colorScheme.primaryContainer
     }
-
-    // Try to get the dispatcher owner from context
-    val dispatcherOwner = context as? NavigationEventDispatcherOwner
-    
-    // Helper composable to wrap content
-    @Composable
-    fun ContentWrapper(content: @Composable () -> Unit) {
-        if (dispatcherOwner != null) {
-            CompositionLocalProvider(
-                LocalNavigationEventDispatcherOwner provides dispatcherOwner,
-                content = content
-            )
-        } else {
-            // Provide specific error or fallback?
-            // If we can't provide it, NavDisplay will likely crash again.
-            // But we hope context is the Activity which implements it.
-            content()
-        }
-    }
-
-    val scrollState = rememberScrollState()
-
-    ContentWrapper {
-        CompositionLocalProvider(
-            LocalSetFabClick provides { newClick -> onFabClick = newClick },
-            LocalShowSnackbar provides remember(snackbarHostState, scope) {
-                ShowSnackbar { message, actionLabel, onAction ->
-                    scope.launch {
-                        snackbarHostState.currentSnackbarData?.dismiss()
-                        // Material's Short/Long durations (4s/10s) are both longer than we
-                        // want, and they are not configurable. Show the snackbar
-                        // indefinitely and time it out ourselves instead.
-                        val timeout = launch {
-                            delay(
-                                if (actionLabel != null) SNACKBAR_ACTION_DURATION_MS
-                                else SNACKBAR_DURATION_MS
-                            )
-                            snackbarHostState.currentSnackbarData?.dismiss()
-                        }
-                        val result = snackbarHostState.showSnackbar(
-                            message = message,
-                            actionLabel = actionLabel,
-                            withDismissAction = false,
-                            duration = SnackbarDuration.Indefinite
-                        )
-                        timeout.cancel()
-                        if (result == SnackbarResult.ActionPerformed) onAction?.invoke()
+    SideEffect { fabExpandSource.containerColor = fabContainerColor }
+    val fab: (@Composable () -> Unit)? = if (
+        destination?.showFab == true || visibleDestination == SettingsDestination.Standby
+    ) {
+        onFabClick?.let { click ->
+            {
+                MotionFloatingToolbarDefaults.StandardFloatingActionButton(
+                    onClick = if (fabEnabled) click else ({}),
+                    modifier = Modifier.size(56.dp).motionExpandSource(fabExpandSource)
+                        .alpha(if (fabEnabled) 1f else 0.5f),
+                    containerColor = fabContainerColor,
+                    contentColor = when {
+                        !fabEnabled -> MaterialTheme.colorScheme.onSurfaceVariant
+                        expressive -> MaterialTheme.colorScheme.onTertiaryContainer
+                        else -> MaterialTheme.colorScheme.onPrimaryContainer
                     }
-                }
-            },
-            LocalActivityIntent provides intent,
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(chromeColor)
-            ) {
-                var headerHeightPx by remember { mutableStateOf(0) }
-
-                // ⬅️ Rail lives OUTSIDE Scaffold
-                if (isWide && isTab && !isSettingsFlow) {
-                    val railContainerColor = if (expressiveDesign) Color.Transparent
-                        else NavigationBarDefaults.containerColor
-
-                    NavigationRail(
-                        modifier = Modifier.fillMaxHeight(),
-                        containerColor = railContainerColor,
-                        contentColor = androidx.compose.material3.contentColorFor(railContainerColor),
-                        windowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .verticalScroll(scrollState),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            bottomNavItems.forEach { screen ->
-                                val selected = currentDestination == screen
-                                NavigationRailItem(
-                                    selected = selected,
-                                    onClick = { backStack.navigateTop(screen) },
-                                    icon = {
-                                        when (screen) {
-                                            Dest.Timer -> HourglassIcon(selected = selected)
-                                            else -> Icon(
-                                                painter = painterResource(screen.filledIcon!!),
-                                                contentDescription = null
-                                            )
-                                        }
-                                    },
-                                    label = { Text(screen.label) },
-                                    alwaysShowLabel = true
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        val settingsSelected = currentDestination == Dest.Settings
-                        NavigationRailItem(
-                            selected = settingsSelected,
-                            onClick = { backStack.navigateTop(Dest.Settings) },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(Dest.Settings.filledIcon),
-                                    contentDescription = null
-                                )
-                            },
-                            label = { Text(Dest.Settings.label) },
-                            alwaysShowLabel = true,
-                            modifier = Modifier.padding(bottom = 16.dp)
-                        )
-                    }
-                }
-
-
-                // ➡️ Scaffold only owns app content
-                Scaffold(
-                    modifier = Modifier.weight(1f),
-                    contentWindowInsets = WindowInsets(0),
-                    containerColor = if (expressiveDesign) Color.Transparent
-                        else if (isWide) NavigationBarDefaults.containerColor
-                        else MaterialTheme.colorScheme.background,
-
-                    floatingActionButton = {
-                        if (!isTab && visibleDestination.showFab == true) {
-                            onFabClick?.let { click ->
-                                LargeFloatingActionButton(
-                                    onClick = if (fabEnabled) click else ({}),
-                                    modifier = Modifier.alpha(if (fabEnabled) 1f else 0.5f),
-                                    shape = fabShape,
-                                    containerColor = fabContainerColor,
-                                    contentColor = fabContentColor
-                                ) {
-                                    Icon(
-                                        painter = painterResource(visibleDestination.fabIcon ?: R.drawable.ic_add),
-                                        contentDescription = visibleDestination.fabContentDescription ?: "Add",
-                                        modifier = Modifier.size(36.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                ) { innerPadding ->
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(top = innerPadding.calculateTopPadding())
-                                .then(
-                                    if (!expressiveDesign && isWide) {
-                                        Modifier
-                                            .clip(RoundedCornerShape(topStart = 32.dp))
-                                            .background(MaterialTheme.colorScheme.background)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                        ) {
-                            CompositionLocalProvider(
-                                LocalBottomBarHeight provides if (!isWide) bottomBarHeight else 0.dp
-                            ) {
-                                navHost()
-
-                            }
-                        }
-
-                        SnackbarHost(
-                            hostState = snackbarHostState,
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(
-                                    bottom = if (!isWide && isTab) {
-                                        (bottomBarHeight - 8.dp).coerceAtLeast(0.dp)
-                                    } else {
-                                        16.dp
-                                    }
-                                )
-                                .zIndex(3f)
-                        ) { data ->
-                            Snackbar(
-                                snackbarData = data,
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                // Without this the action falls back to inversePrimary, which
-                                // is picked for the default (inverseSurface) snackbar and
-                                // clashes against this surfaceVariant container.
-                                actionColor = MaterialTheme.colorScheme.primary,
-                                shape = RoundedCornerShape(50)
-                            )
-                        }
-
-                        if (isWide && isTab && visibleDestination.showFab == true) {
-                            onFabClick?.let { click ->
-                                LargeFloatingActionButton(
-                                    onClick = if (fabEnabled) click else ({}),
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .windowInsetsPadding(
-                                            WindowInsets.safeDrawing.only(
-                                                WindowInsetsSides.Bottom + WindowInsetsSides.End
-                                            )
-                                        )
-                                        .padding(end = 24.dp, bottom = 16.dp)
-                                        .alpha(if (fabEnabled) 1f else 0.5f),
-                                    shape = fabShape,
-                                    containerColor = fabContainerColor,
-                                    contentColor = fabContentColor
-                                ) {
-                                    Icon(
-                                        painter = painterResource(visibleDestination.fabIcon ?: R.drawable.ic_add),
-                                        contentDescription = visibleDestination.fabContentDescription ?: "Add",
-                                        modifier = Modifier.size(36.dp)
-                                    )
-                                }
-                            }
-                        }
-                        if (!isWide) {
-                            MotionBottomBarHost(
-                                navigationState = navigationState,
-                                motionLevel = motionLevel,
-                                bottomBarHeight = bottomBarHeight,
-                                fullyDarkened = true,
-                                darkeningHeight = 240.dp,
-                                modifier = Modifier.align(Alignment.BottomCenter)
-                            ) {
-                                MotionNavigationBar(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    visible = true,
-                                    currentDest = BottomBarHostDest,
-                                    destinations = listOf(BottomBarHostDest),
-                                    onNavigate = {},
-                                    onHeightChanged = { bottomBarHeight = it },
-                                    showContrast = false,
-                                    fullyDarkened = true,
-                                    darkeningHeight = 180.dp,
-                                    toolbarColors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                                        toolbarContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                        toolbarContentColor = MaterialTheme.colorScheme.onSurface
-                                    ),
-                                    floatingActionButton = if (visibleDestination.showFab == true) {
-                                        onFabClick?.let { click ->
-                                            {
-                                                FloatingActionButton(
-                                                    onClick = if (fabEnabled) click else ({}),
-                                                    modifier = Modifier.alpha(if (fabEnabled) 1f else 0.5f),
-                                                    containerColor = fabContainerColor,
-                                                    contentColor = fabContentColor
-                                                ) {
-                                                    Icon(
-                                                        painter = painterResource(visibleDestination.fabIcon ?: R.drawable.ic_add),
-                                                        contentDescription = visibleDestination.fabContentDescription ?: "Add",
-                                                        modifier = Modifier.size(36.dp)
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                    toolbarContent = {
-                                        ClockBottomBarItems(
-                                            destinations = bottomNavItems,
-                                            currentDestination = currentDestination,
-                                            onNavigate = { backStack.navigateTop(it) }
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                    }
+                ) {
+                    Icon(
+                        painter = if (visibleDestination == SettingsDestination.Standby)
+                            painterResource(R.drawable.ic_play_arrow) else fabIconPainter,
+                        contentDescription = destination?.fabContentDescription
+                            ?: if (visibleDestination == SettingsDestination.Standby) "Preview" else "Add",
+                        modifier = Modifier.size(28.dp)
+                    )
                 }
             }
         }
+    } else null
+
+    CompositionLocalProvider(
+        LocalFabExpandSource provides fabExpandSource,
+        LocalSetFabClick provides { newClick -> onFabClick = newClick },
+        LocalShowSnackbar provides remember(snackbarHostState, scope) {
+            ShowSnackbar { message, actionLabel, onAction ->
+                scope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    // Material's Short/Long durations (4s/10s) are both longer than we
+                    // want, and they are not configurable. Show the snackbar
+                    // indefinitely and time it out ourselves instead.
+                    val timeout = launch {
+                        delay(
+                            if (actionLabel != null) SNACKBAR_ACTION_DURATION_MS
+                            else SNACKBAR_DURATION_MS
+                        )
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                    }
+                    val result = snackbarHostState.showSnackbar(
+                        message = message,
+                        actionLabel = actionLabel,
+                        withDismissAction = false,
+                        duration = SnackbarDuration.Indefinite
+                    )
+                    timeout.cancel()
+                    if (result == SnackbarResult.ActionPerformed) onAction?.invoke()
+                }
+            }
+        },
+        LocalActivityIntent provides intent,
+    ) {
+        MotionNavFlow(
+            startDestination = initialDestination,
+            destinations = destinations + settingsDestinations,
+            backStack = backStack,
+            navigationDestinations = navigationDestinations,
+            modifier = Modifier.fillMaxSize(),
+            theme = null,
+            onRootBack = {
+                if (onRootBack != null) onRootBack()
+                else (context as? android.app.Activity)?.finish()
+            },
+            onFabAction = { registeredAction ->
+                onFabClick = { registeredAction {} }
+            },
+            navigation = { content ->
+                val currentContent by rememberUpdatedState(content)
+                // Keep the host and entry stores when Motion hides or adapts its shell.
+                val retainedContent = remember { movableContentOf { currentContent() } }
+                MotionNavFlowDefaultNavigation(
+                    content = {
+                        Box(Modifier.fillMaxSize()) {
+                            retainedContent()
+                            if (!currentDestination.showNavigation) {
+                                Box(Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+                                    fab?.invoke()
+                                }
+                            }
+                        }
+                    },
+                    floatingActionButton = if (currentDestination.showNavigation) fab else null,
+                    fullyDarkened = true,
+                    snackbarHost = { MotionSnackbarHost(snackbarHostState) }
+                )
+            }
+        )
     }
 }

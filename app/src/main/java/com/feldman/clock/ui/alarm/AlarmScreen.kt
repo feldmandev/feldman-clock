@@ -24,18 +24,16 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
@@ -48,14 +46,11 @@ import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -70,6 +65,7 @@ import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.shapes
 import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,15 +74,33 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,7 +121,6 @@ import com.feldman.clock.core.alarm.AlarmChallengePrefs
 import com.feldman.clock.core.alarm.AlarmSnoozePolicy
 import com.feldman.clock.ui.ShowSnackbar
 import com.feldman.clock.ui.alarm.model.AlarmUi
-import com.feldman.clock.ui.clock.clockTimeText
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -128,10 +141,22 @@ import com.feldman.clock.core.util.NotificationPermissionHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.feldman.clock.app.navigation.Dest
-import com.feldman.motion.feldmanFont
+import com.feldman.motion.MotionSwitch
+import com.feldman.motion.MotionCard
+import com.feldman.motion.MotionItemPosition
+import com.feldman.motion.MotionBottomBarSpacer
+import com.feldman.motion.MotionSectionDefaults
+import com.feldman.motion.MotionSpecs
+import com.feldman.motion.MotionFonts
+import com.feldman.motion.LocalMotionNavigationPreview
+import com.feldman.clock.ui.LocalFabExpandSource
+import com.feldman.motion.MotionDialog
+import com.feldman.motion.MotionDialogActionStyle
+import com.feldman.motion.MotionDialogDefaults
 import com.feldman.motion.MotionLevel
+import com.feldman.motion.MotionSwipeAction
 import com.feldman.motion.MotionSwipeRow
-import com.feldman.motion.rememberExpressiveDesign
+import com.feldman.motion.rememberMotionExpressiveDesign
 import com.feldman.motion.rememberMotionLevel
 import kotlin.math.abs
 
@@ -150,7 +175,6 @@ fun AlarmScreen(
 ) {
     val context = LocalContext.current
     val isWide = isScreenWide()
-    val expressiveDesign = rememberExpressiveDesign()
     val motionLevel = rememberMotionLevel()
     var hasNotificationPermission by remember {
         mutableStateOf(NotificationPermissionHelper.hasNotificationPermission(context))
@@ -168,15 +192,18 @@ fun AlarmScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val previewing = LocalMotionNavigationPreview.current
     var showAddTimePicker by remember { mutableStateOf(false) }
 
-    LaunchedEffect(hasNotificationPermission) {
+    LaunchedEffect(hasNotificationPermission, previewing) {
+        if (previewing) return@LaunchedEffect
         onFabClick {
             if (hasNotificationPermission) showAddTimePicker = true
         }
     }
 
-    LaunchedEffect(intent) {
+    LaunchedEffect(intent, previewing) {
+        if (previewing) return@LaunchedEffect
         if (intent != null && intent.hasExtra(AlarmConstants.ALARM_CREATE_NEW_INTENT_EXTRA)) {
             if (intent.getBooleanExtra(AlarmConstants.ALARM_CREATE_NEW_INTENT_EXTRA, false)) {
                 showAddTimePicker = true
@@ -184,7 +211,8 @@ fun AlarmScreen(
         }
     }
 
-    val alarms by viewModel.alarms.collectAsStateWithLifecycle(initialValue = emptyList())
+    val alarms by viewModel.alarms.collectAsStateWithLifecycle()
+    val gridState = rememberLazyGridState()
 
     SideEffect {
         Log.e("AlarmScreen", "alarms.size=${alarms.size} ids=${alarms.map { it.id }}")
@@ -195,32 +223,10 @@ fun AlarmScreen(
          Log.d("AlarmScreen", "alarms=${alarms}")
     }
 
-    // Bottom sheet state
-    var selectedAlarm by remember { mutableStateOf<AlarmUi?>(null) }
-    var draftAlarm by remember { mutableStateOf<AlarmUi?>(null) }
-    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
-
     // Snackbar relay
-    LaunchedEffect(Unit) {
+    LaunchedEffect(previewing) {
+        if (previewing) return@LaunchedEffect
         viewModel.snackbarFlow.collectLatest { showSnackbar(it) }
-    }
-
-    // Keep selectedAlarm in sync with the latest alarm data
-    // This ensures the editor always shows current upcomingInstanceTime
-    LaunchedEffect(alarms, selectedAlarm?.id) {
-        Log.d("AlarmScreen", "Sync LaunchedEffect triggered. alarms.size=${alarms.size}, selectedAlarm.id=${selectedAlarm?.id}")
-        if (selectedAlarm != null) {
-            val updated = alarms.find { it.id == selectedAlarm!!.id }
-            if (updated != null) {
-                Log.d("AlarmScreen", "Found updated alarm. Old upcomingInstanceTime=${selectedAlarm!!.upcomingInstanceTime?.time}, New upcomingInstanceTime=${updated.upcomingInstanceTime?.time}")
-                // Always update selectedAlarm to get latest upcomingInstanceTime
-                // but never update draftAlarm (preserves user edits)
-                selectedAlarm = updated
-                Log.d("AlarmScreen", "Updated selectedAlarm")
-            } else {
-                Log.d("AlarmScreen", "No updated alarm found for id=${selectedAlarm!!.id}")
-            }
-        }
     }
 
     // Confirm snooze dismiss dialog
@@ -295,8 +301,11 @@ fun AlarmScreen(
         )
     }
 
+    val chromeColor = expressiveChromeColor(
+        if (isWide) NavigationBarDefaults.containerColor else MaterialTheme.colorScheme.surfaceContainer
+    )
     Scaffold(
-        containerColor = Color.Transparent,
+        containerColor = if (embeddedSheet) Color.Transparent else chromeColor,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             if (showTopAppBar) CenterAlignedTopAppBar(
@@ -314,22 +323,25 @@ fun AlarmScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = expressiveChromeColor(
-                        if (isWide) NavigationBarDefaults.containerColor
-                        else colorScheme.surfaceContainer
-                    )
+                    containerColor = chromeColor
                 )
             )
         }
     ) { innerPadding ->
         AlarmContentSurface(
             embeddedSheet = embeddedSheet,
+            chromeColor = chromeColor,
             modifier = Modifier.padding(innerPadding)
         ) {
-            Box(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
-
-        // Shared by every alarm card so a row being dragged can pull its neighbours along.
-        val swipeState = remember { MagneticSwipeState() }
+            Box(
+                modifier = Modifier.fillMaxSize()
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp)
+                    .then(
+                        if (!embeddedSheet && rememberMotionExpressiveDesign()) {
+                            Modifier.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                        } else Modifier
+                    )
+            ) {
 
         // Resolved here so the swipe callbacks stay non-composable.
         val alarmDeletedText = stringResource(R.string.alarm_deleted)
@@ -343,102 +355,53 @@ fun AlarmScreen(
                 },
                 modifier = Modifier.fillMaxSize()
             )
-        } else if (isWide) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                itemsIndexed(items = alarms, key = { _, alarm -> alarm.id }) { index, alarm ->
-                    AlarmSwipeRow(
-                        index = index,
-                        rowKey = alarm.id,
-                        swipeState = swipeState,
-                        motionLevel = motionLevel,
-                        onDelete = {
-                            viewModel.deleteAlarm(alarm)
-                            showSnackbar(alarmDeletedText, undoText) {
-                                viewModel.restoreAlarm(alarm)
-                            }
-                        },
-                        modifier = Modifier.animateItem()
-                    ) {
-                        AlarmRow(
-                            alarm = alarm,
-                            is24Hour = viewModel.is24HourFormat(),
-                            expressiveDesign = expressiveDesign,
-                            motionLevel = motionLevel,
-                            onRowClick = {
-                                selectedAlarm = alarm
-                                draftAlarm = alarm
-                            },
-                            onTimeClick = { showDirectTimePicker = alarm },
-                            onToggle = { enabled ->
-                                viewModel.toggleAlarm(alarm, enabled)
-                            },
-                            onSnoozeClick = {
-                                showCancelSnoozeDialog = alarm
-                            },
-                            onDismissUpcomingClick = {
-                                viewModel.dismissUpcoming(alarm)
-                            }
-                        )
-                    }
-                }
-
-                item(span = { GridItemSpan(3) }) {
-                    Spacer(Modifier.height(116.dp))
-                }
-            }
         } else {
-            // 📱 Phone → single column list
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 148.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)),
+                state = gridState,
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing),
+                horizontalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing),
             ) {
                 itemsIndexed(items = alarms, key = { _, alarm -> alarm.id }) { index, alarm ->
-                    AlarmSwipeRow(
-                        index = index,
-                        rowKey = alarm.id,
-                        swipeState = swipeState,
-                        motionLevel = motionLevel,
-                        onDelete = {
-                            viewModel.deleteAlarm(alarm)
-                            showSnackbar(alarmDeletedText, undoText) {
-                                viewModel.restoreAlarm(alarm)
-                            }
-                        },
-                        modifier = Modifier.animateItem()
-                    ) {
-                        AlarmRow(
-                            alarm = alarm,
-                            is24Hour = viewModel.is24HourFormat(),
-                            expressiveDesign = expressiveDesign,
+                    // Refresh gesture coordinates when the card moves to a new grid slot.
+                    key(index, LocalConfiguration.current) {
+                        AlarmSwipeRow(
+                            rowKey = alarm.id,
                             motionLevel = motionLevel,
-                            onRowClick = {
-                                selectedAlarm = alarm
-                                draftAlarm = alarm
-                            },
-                            onTimeClick = { showDirectTimePicker = alarm },
-                            onToggle = { enabled ->
-                                viewModel.toggleAlarm(alarm, enabled)
-                            },
-                            onSnoozeClick = {
-                                showCancelSnoozeDialog = alarm
-                            },
-                            onDismissUpcomingClick = {
-                                viewModel.dismissUpcoming(alarm)
+                            onDelete = {
+                                viewModel.deleteAlarm(alarm)
+                                showSnackbar(alarmDeletedText, undoText) {
+                                    viewModel.restoreAlarm(alarm)
+                                }
                             }
-                        )
+                        ) {
+                            AlarmRow(
+                                alarm = alarm,
+                                is24Hour = viewModel.is24HourFormat(),
+                                motionLevel = motionLevel,
+                                onRowClick = {
+                                    viewModel.editingDraft = alarm
+                                    onNavigate(Dest.AlarmEditor(alarm.id))
+                                },
+                                onTimeClick = { showDirectTimePicker = alarm },
+                                onToggle = { enabled ->
+                                    viewModel.toggleAlarm(alarm, enabled)
+                                },
+                                onSnoozeClick = {
+                                    showCancelSnoozeDialog = alarm
+                                },
+                                onDismissUpcomingClick = {
+                                    viewModel.dismissUpcoming(alarm)
+                                }
+                            )
+                        }
                     }
                 }
 
-                item { Spacer(Modifier.height(180.dp)) }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    MotionBottomBarSpacer()
+                }
             }
         }
         }
@@ -447,70 +410,154 @@ fun AlarmScreen(
     if (showAddTimePicker) {
         val now = Calendar.getInstance()
 
-        KeyboardFirstTimePickerDialog(
+        AlarmTimePickerDialog(
             title = "New alarm",
+            expandFrom = LocalFabExpandSource.current,
             initialHour = now.get(Calendar.HOUR_OF_DAY),
             initialMinute = now.get(Calendar.MINUTE),
             is24Hour = viewModel.is24HourFormat(),
             onDismissRequest = { showAddTimePicker = false },
             onConfirm = { hour, minute ->
                 viewModel.addAlarm(hour, minute)
-                showAddTimePicker = false
             }
         )
     }
 
 
-    // Bottom sheet editor
-    if (selectedAlarm != null && draftAlarm != null) {
-        ModalBottomSheet(
-            modifier = Modifier.imePadding(),
-            onDismissRequest = {
-                selectedAlarm = null
-                draftAlarm = null
-            },
-            sheetState = sheetState,
-            dragHandle = { BottomSheetDefaults.DragHandle() }
-        ) {
-            AlarmEditorSheet(
-                original = selectedAlarm!!,
-                draft = draftAlarm!!,
-                onDraftChange = { draftAlarm = it },
-                onCancel = {
-                    selectedAlarm = null
-                    draftAlarm = null
-                },
-                onSave = {
-                    viewModel.updateAlarm(draftAlarm!!)
-                    selectedAlarm = null
-                    draftAlarm = null
-                },
-                onDelete = {
-                    viewModel.deleteAlarm(selectedAlarm!!)
-                    selectedAlarm = null
-                    draftAlarm = null
-                },
-                viewModel = viewModel
-            )
-        }
-    }
+
 }
+}
+
+@Composable
+fun AlarmEditorDestination(alarmId: Long, viewModel: AlarmViewModel, onBack: () -> Unit) {
+    val alarms by viewModel.alarms.collectAsStateWithLifecycle()
+    val original = alarms.firstOrNull { it.id == alarmId } ?: return
+    val draft = viewModel.editingDraft?.takeIf { it.id == alarmId } ?: original
+    AlarmEditorSheet(
+        original = original,
+        draft = draft,
+        onDraftChange = { viewModel.editingDraft = it },
+        onCancel = onBack,
+        onSave = { viewModel.updateAlarm(draft); onBack() },
+        onDelete = { viewModel.deleteAlarm(original); onBack() },
+        viewModel = viewModel
+    )
 }
 
 @Composable
 private fun AlarmContentSurface(
     embeddedSheet: Boolean,
+    chromeColor: Color,
     modifier: Modifier,
     content: @Composable () -> Unit
 ) {
     if (embeddedSheet) {
         Box(modifier = modifier.fillMaxSize(), content = { content() })
     } else {
-        ExpressiveContentSurface(modifier = modifier, content = content)
+        ExpressiveContentSurface(modifier = modifier, chromeColor = chromeColor, content = content)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AlarmTimePickerDialog(
+    title: String,
+    initialHour: Int,
+    initialMinute: Int,
+    is24Hour: Boolean,
+    onDismissRequest: () -> Unit,
+    onConfirm: (hour: Int, minute: Int) -> Unit,
+    startWithKeyboard: Boolean = false,
+    expandFrom: com.feldman.motion.MotionExpandState? = null,
+    embedded: Boolean = false,
+) {
+    var useKeyboard by rememberSaveable { mutableStateOf(startWithKeyboard) }
+    var submitted by remember { mutableStateOf(false) }
+    val state = rememberTimePickerState(initialHour, initialMinute, is24Hour)
+    val focusManager = LocalFocusManager.current
+    val wide = isScreenWide()
+    val submit: () -> Unit = {
+        if (!submitted) {
+            submitted = true
+            onConfirm(state.hour, state.minute)
+        }
+    }
+    val pickerContent: @Composable () -> Unit = {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = typography.headlineSmall, modifier = Modifier.weight(1f))
+            IconButton(
+                modifier = Modifier.size(32.dp),
+                onClick = {
+                    focusManager.clearFocus(force = true)
+                    useKeyboard = !useKeyboard
+                }
+            ) {
+                Icon(
+                    painterResource(if (useKeyboard) R.drawable.ic_clock else R.drawable.ic_keyboard),
+                    contentDescription = if (useKeyboard) "Use dial" else "Use keyboard"
+                )
+            }
+        }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            if (useKeyboard) {
+                TimeInput(state)
+            } else {
+                TimePicker(
+                    state,
+                    layoutType = if (wide) TimePickerLayoutType.Horizontal else TimePickerLayoutType.Vertical,
+                )
+            }
+        }
+    }
+    if (embedded) {
+        Column(Modifier.padding(16.dp)) {
+            pickerContent()
+            Row(
+                Modifier.fillMaxWidth().padding(top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            ) {
+                com.feldman.motion.MotionDialogAction(
+                    label = "Cancel",
+                    icon = "close",
+                    iconOnly = false,
+                    height = 48.dp,
+                    cornerPercent = 50f,
+                    onClick = onDismissRequest,
+                )
+                com.feldman.motion.MotionDialogAction(
+                    label = "Save",
+                    icon = "check",
+                    iconOnly = false,
+                    height = 48.dp,
+                    cornerPercent = 50f,
+                    primary = true,
+                    onClick = {
+                        submit()
+                        onDismissRequest()
+                    },
+                )
+            }
+        }
+    } else {
+        MotionDialog(
+            onDismissRequest = onDismissRequest,
+            expandFrom = expandFrom,
+            confirmText = "Save",
+            onConfirm = submit,
+            dismissText = "Cancel",
+            actionStyle = MotionDialogActionStyle.CompactIconAndText,
+            shapes = MotionDialogDefaults.shapes(surface = RoundedCornerShape(40.dp)),
+            sizes = MotionDialogDefaults.sizes(
+                contentPadding = 16.dp,
+                maxWidth = if (wide) 620.dp else 400.dp,
+                actionHeight = 48.dp,
+            ),
+        ) {
+            pickerContent()
+        }
+    }
+}
+
 @Composable
 fun KeyboardFirstTimePickerDialog(
     title: String,
@@ -518,133 +565,67 @@ fun KeyboardFirstTimePickerDialog(
     initialMinute: Int,
     is24Hour: Boolean,
     onDismissRequest: () -> Unit,
-    onConfirm: (hour: Int, minute: Int) -> Unit
-) {
-    var useKeyboard by remember { mutableStateOf(true) }
+    onConfirm: (hour: Int, minute: Int) -> Unit,
+) = AlarmTimePickerDialog(
+    title,
+    initialHour,
+    initialMinute,
+    is24Hour,
+    onDismissRequest,
+    onConfirm,
+    startWithKeyboard = true,
+)
 
-    val state = rememberTimePickerState(
-        initialHour = initialHour,
-        initialMinute = initialMinute,
-        is24Hour = is24Hour
+@OptIn(ExperimentalTextApi::class)
+private fun alarmTimeFont(weight: Int, roundness: Float) = FontFamily(
+    Font(
+        resId = com.feldman.motion.R.font.feldman_font,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(weight),
+            FontVariation.width(25f),
+            FontVariation.Setting("opsz", 144f),
+            FontVariation.Setting("ROND", roundness)
+        )
     )
-
-    val focusManager = LocalFocusManager.current
-    val focusRequester = remember { FocusRequester() }
-
-    Dialog(onDismissRequest = onDismissRequest) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            tonalElevation = 6.dp
-        ) {
-            Column {
-
-                // Title
-                Text(
-                    text = title,
-                    style = typography.titleLarge,
-                    modifier = Modifier.padding(24.dp),
-                    fontWeight = FontWeight.Bold
-                )
-
-                // Content
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (useKeyboard) {
-                        TimeInput(state = state)
-                    } else {
-                        TimePicker(state = state)
-                    }
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(
-                        onClick = {
-                            useKeyboard = !useKeyboard
-                            focusManager.clearFocus(force = true)
-                        }
-                    ) {
-                        Icon(
-                            painter = if (useKeyboard)
-                                painterResource(R.drawable.ic_clock)
-                            else
-                                painterResource(R.drawable.ic_keyboard),
-                            contentDescription = null
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.weight(1f))
-
-                    TextButton(onClick = onDismissRequest) {
-                        Text("Cancel")
-                    }
-
-                    Button(
-                        onClick = { onConfirm(state.hour, state.minute) }
-                    ) {
-                        Text("OK")
-                    }
-                }
-            }
-        }
-    }
-}
+)
 
 @Composable
 private fun AlarmRow(
     alarm: AlarmUi,
     is24Hour: Boolean,
-    expressiveDesign: Boolean,
     motionLevel: MotionLevel,
     onRowClick: () -> Unit,
     onTimeClick: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onSnoozeClick: () -> Unit,
-    onDismissUpcomingClick: () -> Unit
+    onDismissUpcomingClick: () -> Unit,
+    position: MotionItemPosition = MotionItemPosition.Alone
 ) {
     val context = LocalContext.current
-    val floatAnimationSpec: FiniteAnimationSpec<Float> = when (motionLevel) {
-        MotionLevel.NONE -> snap()
-        MotionLevel.LOW -> spring(dampingRatio = 0.9f, stiffness = 1_000f)
-        MotionLevel.MEDIUM -> spring(dampingRatio = 0.75f, stiffness = 900f)
-        MotionLevel.HIGH -> spring(dampingRatio = 0.6f, stiffness = 800f)
-    }
-    val colorAnimationSpec: FiniteAnimationSpec<Color> = when (motionLevel) {
-        MotionLevel.NONE -> snap()
-        MotionLevel.LOW -> spring(dampingRatio = 0.9f, stiffness = 1_000f)
-        MotionLevel.MEDIUM -> spring(dampingRatio = 0.75f, stiffness = 900f)
-        MotionLevel.HIGH -> spring(dampingRatio = 0.6f, stiffness = 800f)
+    val specs = MotionSpecs.withLevel(motionLevel)
+    val timeWeight by animateFloatAsState(
+        targetValue = if (alarm.enabled) 400f else 200f,
+        animationSpec = specs.symbolTween(),
+        label = "AlarmTimeWeight"
+    )
+    val timeRoundness by animateFloatAsState(
+        targetValue = if (alarm.enabled) 100f else 0f,
+        animationSpec = specs.symbolTween(),
+        label = "AlarmTimeRoundness"
+    )
+    val timeFont = remember(timeWeight.roundToInt(), timeRoundness) {
+        alarmTimeFont(timeWeight.roundToInt().coerceIn(1, 1000), timeRoundness.coerceIn(0f, 100f))
     }
     val cardColor by animateColorAsState(
         targetValue = if (alarm.enabled) colorScheme.secondaryContainer else colorScheme.surfaceContainerHigh,
-        animationSpec = colorAnimationSpec,
+        animationSpec = specs.colorTween(),
         label = "AlarmCardBackground"
     )
-    val timeFontSize by animateFloatAsState(
-        targetValue = if (alarm.enabled) 50f else 46f,
-        animationSpec = floatAnimationSpec,
-        label = "AlarmTimeFontSize"
-    )
-    val timeFontWidth by animateFloatAsState(
-        targetValue = when {
-            !expressiveDesign -> 100f
-            !alarm.enabled -> 90f
-            else -> 112f
-        },
-        animationSpec = floatAnimationSpec,
-        label = "AlarmTimeFontWidth"
-    )
-    val timeFontWeight by animateFloatAsState(
-        targetValue = if (alarm.enabled) 500f else 300f,
-        animationSpec = floatAnimationSpec,
-        label = "AlarmTimeFontWeight"
+    val contentColor = if (alarm.enabled) colorScheme.onSecondaryContainer else colorScheme.onSurfaceVariant
+    val timeColor by animateColorAsState(
+        targetValue = contentColor.copy(alpha = if (alarm.enabled) 1f else 0.65f),
+        animationSpec = specs.colorTween(),
+        label = "AlarmTimeColor"
     )
     val calendar = remember(alarm.hour, alarm.minutes) {
         Calendar.getInstance().apply {
@@ -652,146 +633,176 @@ private fun AlarmRow(
             set(Calendar.MINUTE, alarm.minutes)
         }
     }
+    val timeMeasurer = rememberTextMeasurer()
+    val weekdayOrder = SettingsDAO.getWeekdayOrder(ClockApplication.getDefaultSharedPreferences(context))
+    val weekdayNames = remember(Locale.getDefault()) { java.text.DateFormatSymbols.getInstance().weekdays }
+    val showDismiss = alarm.snoozingUntil == null && alarm.enabled &&
+        alarm.upcomingInstanceTime != null &&
+        (alarm.upcomingInstanceTime.timeInMillis - System.currentTimeMillis()) in 0..(2 * 60 * 60 * 1000)
+    val hasDate = alarm.year != 0 && alarm.month != 0 && alarm.day != 0
 
-    // The card must not change height when the alarm is toggled. Two things would otherwise
-    // resize it: the time's animated font size, and the status line at the bottom appearing or
-    // disappearing. Both rows therefore get a fixed height, derived from the type sizes so the
-    // layout still respects the user's font-scale setting.
-    val density = LocalDensity.current
-    val timeRowHeight = with(density) { 60.sp.toDp() }.coerceAtLeast(48.dp)
-    val statusRowHeight = with(density) { typography.bodyMedium.lineHeight.toDp() }
-
-    Card(
-        onClick = onRowClick,
-        shape = RoundedCornerShape(24.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 84.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = cardColor
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    MotionCard(
+        position = position,
+        containerColor = cardColor,
+        shape = androidx.compose.ui.graphics.RectangleShape,
+        contentPadding = 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .clickable(onClick = onRowClick)
+                .padding(12.dp)
         ) {
-
-            // ── Schedule + label (same line)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            BoxWithConstraints(
+                Modifier.fillMaxWidth().height(128.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onTimeClick)
+                    .clearAndSetSemantics {
+                        contentDescription = DateFormat.format(
+                            if (is24Hour) "HH:mm" else "hh:mm aa", calendar
+                        ).toString()
+                    },
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = alarm.scheduleText(context),
-                    style = typography.bodyMedium,
-                    color = colorScheme.onSurfaceVariant
+                val timeStyle = TextStyle(
+                    fontFamily = timeFont,
+                    fontSize = with(LocalDensity.current) { maxWidth.toSp() } * 0.96f,
+                    fontFeatureSettings = "tnum",
+                    textDirection = TextDirection.Ltr,
+                    textAlign = TextAlign.Center,
+                    platformStyle = PlatformTextStyle(includeFontPadding = false)
                 )
-
-                Spacer(Modifier.width(16.dp))
-
-                if (!alarm.label.isNullOrBlank()) {
+                if (is24Hour) {
                     Text(
-                        text = alarm.label,
-                        style = typography.bodyMedium,
-                        color = colorScheme.onSurfaceVariant,
+                        text = DateFormat.format("HHmm", calendar).toString(),
+                        style = timeStyle,
+                        color = timeColor,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        softWrap = false,
+                        modifier = Modifier.fillMaxWidth().wrapContentHeight(unbounded = true)
                     )
+                } else {
+                    val hours = DateFormat.format("hh", calendar).toString()
+                    val minutes = DateFormat.format("mm", calendar).toString()
+                    val period = DateFormat.format("aa", calendar).toString()
+                    val minuteStyle = timeStyle.copy(fontSize = timeStyle.fontSize * 0.72f)
+                    val hourWidth = timeMeasurer.measure(hours, timeStyle).size.width
+                    val minuteWidth = timeMeasurer.measure(minutes, minuteStyle).size.width
+                    val periodStyle = typography.titleMedium.copy(
+                        fontFamily = MotionFonts.feldman(weight = 350, width = 125f, round = 0f),
+                        fontSize = 22.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    val periodWidth = timeMeasurer.measure(period, periodStyle).size.width
+                    val fittedPeriodStyle = periodStyle.copy(
+                        fontSize = periodStyle.fontSize * (minuteWidth.toFloat() / periodWidth)
+                    )
+                    val fontResolver = LocalFontFamilyResolver.current
+                    val density = LocalDensity.current
+                    fun inkBounds(text: String, style: TextStyle): android.graphics.Rect {
+                        val paint = android.graphics.Paint().apply {
+                            typeface = fontResolver.resolve(
+                                style.fontFamily,
+                                style.fontWeight ?: FontWeight.Normal,
+                                style.fontStyle ?: androidx.compose.ui.text.font.FontStyle.Normal,
+                                style.fontSynthesis ?: androidx.compose.ui.text.font.FontSynthesis.All
+                            ).value as android.graphics.Typeface
+                            textSize = with(density) { style.fontSize.toPx() }
+                        }
+                        return android.graphics.Rect().also { paint.getTextBounds(text, 0, text.length, it) }
+                    }
+                    val hourInk = inkBounds(hours, timeStyle)
+                    val minuteInk = inkBounds(minutes, minuteStyle)
+                    val periodInk = inkBounds(period, fittedPeriodStyle)
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Layout(content = {
+                            Text(
+                                hours, style = timeStyle, color = timeColor, maxLines = 1, softWrap = false,
+                                modifier = Modifier.width(with(density) { hourWidth.toDp() })
+                            )
+                            Text(
+                                minutes, style = minuteStyle, color = timeColor, maxLines = 1, softWrap = false,
+                                modifier = Modifier.width(with(density) { minuteWidth.toDp() })
+                            )
+                            Text(
+                                period, style = fittedPeriodStyle, color = timeColor, maxLines = 1, softWrap = false,
+                                modifier = Modifier.width(with(density) { minuteWidth.toDp() })
+                            )
+                        }) { measurables, constraints ->
+                            val loose = constraints.copy(minWidth = 0, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity)
+                            val (hourText, minuteText, periodText) = measurables.map { it.measure(loose) }
+                            val gap = MotionSectionDefaults.ItemSpacing.roundToPx()
+                            val height = constraints.maxHeight
+                            val top = (height - hourInk.height()) / 2
+                            layout(hourText.width + gap + minuteText.width, height) {
+                                // Align the actual glyph edges; font ascent/descent include unused space.
+                                hourText.place(0, top - hourText[FirstBaseline] - hourInk.top)
+                                minuteText.place(hourText.width + gap, top - minuteText[FirstBaseline] - minuteInk.top)
+                                periodText.place(hourText.width + gap, top + hourInk.height() - periodText[FirstBaseline] - periodInk.bottom)
+                            }
+                        }
+                    }
                 }
             }
-
-            Spacer(Modifier.height(6.dp))
-
-            // ── Time + switch (same line)
-            // Fixed height so the enabled/disabled font-size animation cannot resize the card.
+            if (alarm.snoozingUntil != null || showDismiss || !alarm.label.isNullOrBlank() || hasDate) {
+                Box(Modifier.fillMaxWidth().height(20.dp), contentAlignment = Alignment.CenterStart) {
+                    when {
+                        alarm.snoozingUntil != null -> Text(
+                            text = "Snoozing until ${alarm.snoozingUntil}",
+                            style = typography.labelMedium,
+                            color = contentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.clickable(onClick = onSnoozeClick)
+                        )
+                        showDismiss -> Text(
+                            text = "Dismiss",
+                            style = typography.labelMedium,
+                            color = contentColor,
+                            modifier = Modifier.clickable(onClick = onDismissUpcomingClick)
+                        )
+                        !alarm.label.isNullOrBlank() || hasDate -> Text(
+                            text = listOfNotNull(
+                                alarm.label?.takeIf { it.isNotBlank() },
+                                alarm.scheduleText(context).takeIf { hasDate }
+                            ).joinToString(" \u00b7 "),
+                            style = typography.labelMedium,
+                            color = contentColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(timeRowHeight),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth().heightIn(min = 32.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    // AM/PM is rendered smaller than the time, matching the clock screen.
-                    text = clockTimeText(
-                        time = DateFormat.format(
-                            if (is24Hour) "kk:mm" else "h:mm",
-                            calendar
-                        ).toString(),
-                        period = if (is24Hour) {
-                            null
-                        } else {
-                            DateFormat.format("aa", calendar).toString()
-                        },
-                        fontSize = timeFontSize.sp
-                    ),
-                    fontSize = timeFontSize.sp,
-                    lineHeight = 60.sp,
-                    fontFamily = feldmanFont(
-                        weight = timeFontWeight.roundToInt(),
-                        width = timeFontWidth
-                    ),
-                    color = if (alarm.enabled)
-                        colorScheme.onSecondaryContainer
-                    else
-                        colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { onTimeClick() }
-                        .padding(4.dp)
-                )
-
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                MaterialSwitch(
+                Row(
+                    modifier = Modifier.weight(1f).clearAndSetSemantics {
+                        contentDescription = alarm.daysOfWeek.toString(context, weekdayOrder)
+                    },
+                    horizontalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing, Alignment.CenterHorizontally)
+                ) {
+                    weekdayOrder.getCalendarDays().forEach { day ->
+                        val selected = alarm.daysOfWeek.isBitOn(day)
+                        Text(
+                            text = weekdayNames[day].take(1),
+                            fontFamily = MotionFonts.feldman(
+                                weight = if (selected) 550 else 350, width = 50f, round = if (selected) 100f else 0f
+                            ),
+                            fontSize = 20.sp,
+                            textAlign = TextAlign.Center,
+                            color = contentColor.copy(alpha = if (selected) 1f else 0.45f)
+                        )
+                    }
+                }
+                MotionSwitch(
                     checked = alarm.enabled,
                     onCheckedChange = onToggle,
-                    modifier = Modifier.sizeIn(minWidth = 52.dp, minHeight = 48.dp)
+                    modifier = Modifier.semantics { contentDescription = "Alarm enabled" }
                 )
-            }
-
-
-            // ── Status line: snoozing, or a dismiss action for an imminent alarm.
-            // The slot is always laid out, even when empty, so that toggling the alarm — which
-            // makes the dismiss action come and go — never changes the card's height.
-            val showDismiss = alarm.snoozingUntil == null &&
-                alarm.enabled &&
-                alarm.upcomingInstanceTime != null &&
-                (alarm.upcomingInstanceTime.timeInMillis - System.currentTimeMillis()) in
-                0..(2 * 60 * 60 * 1000)
-
-            Spacer(Modifier.height(6.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(statusRowHeight),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                when {
-                    alarm.snoozingUntil != null -> Text(
-                        text = "Snoozing until ${alarm.snoozingUntil}",
-                        style = typography.bodyMedium,
-                        color = colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable { onSnoozeClick() }
-                    )
-
-                    showDismiss -> Text(
-                        text = "Dismiss",
-                        style = typography.bodyMedium,
-                        color = colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = Modifier.clickable { onDismissUpcomingClick() }
-                    )
-                }
             }
         }
     }
@@ -800,95 +811,42 @@ private fun AlarmRow(
 private val SwipeDeleteContainerColor = Color(0xFFFF7165)
 private val SwipeDeleteIconColor = Color(0xFF490002)
 
-/**
- * Shared drag state for one list of connected alarm cards.
- *
- * [MotionSwipeRow] reports its own translation but knows nothing about its siblings, so the
- * list owns this and every row reads it to decide how far to trail the row being dragged.
- */
-private class MagneticSwipeState {
-    /** Index of the row currently being dragged, or -1 when nothing is. */
-    var index by mutableIntStateOf(-1)
-
-    /** Raw drag translation of that row, in pixels. */
-    var offset by mutableFloatStateOf(0f)
-
-    /** True once the dragged row has passed the detach threshold and broken away. */
-    var detached by mutableStateOf(false)
-
-    fun onSwipeChanged(rowIndex: Int, translationPx: Float, isDetached: Boolean) {
-        if (abs(translationPx) > 0.5f) {
-            index = rowIndex
-            offset = translationPx
-            detached = isDetached
-        } else if (index == rowIndex) {
-            reset()
-        }
-    }
-
-    fun reset() {
-        index = -1
-        offset = 0f
-        detached = false
-    }
-}
-
-/** Matches the settle/detach springs inside [MotionSwipeRow] so neighbours move in sympathy. */
-private fun magneticSpring(motionLevel: MotionLevel): AnimationSpec<Float> = when (motionLevel) {
-    MotionLevel.NONE -> snap()
-    MotionLevel.LOW -> spring(dampingRatio = 0.95f, stiffness = 900f)
-    MotionLevel.MEDIUM -> spring(dampingRatio = 0.78f, stiffness = 700f)
-    MotionLevel.HIGH -> spring(dampingRatio = 0.6f, stiffness = 550f)
-}
-
-/**
- * An alarm card that can be swiped away in either direction, with the connected-card motion
- * used by the motion library's settings scaffold: while the row is still magnetically attached
- * it drags its immediate neighbours along, and the moment it detaches they spring back.
- */
+/** A swipe stays inside its grid cell; deletion finishes before the grid closes the gap. */
 @Composable
 private fun AlarmSwipeRow(
-    index: Int,
     rowKey: Any,
-    swipeState: MagneticSwipeState,
     motionLevel: MotionLevel,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    // Immediate neighbours follow at 12%, the next ones out at 4%; everything else stays put.
-    // Once the dragged row detaches it is on its own, so the pull drops to zero and the
-    // neighbours spring home — that snap is what makes the detachment readable.
-    val neighborMultiplier = when (abs(index - swipeState.index)) {
-        1 -> 0.12f
-        2 -> 0.04f
-        else -> 0f
+    var dismissing by remember(rowKey) { mutableStateOf(false) }
+    val visibility = remember(rowKey) { Animatable(1f) }
+    val currentOnDelete by rememberUpdatedState(onDelete)
+    val specs = MotionSpecs.withLevel(motionLevel)
+    LaunchedEffect(dismissing) {
+        if (dismissing) {
+            visibility.animateTo(0f, specs.symbolTween())
+            currentOnDelete()
+        }
     }
-    val neighborTarget = if (swipeState.detached) 0f else swipeState.offset * neighborMultiplier
-    val neighborOffset by animateFloatAsState(
-        targetValue = neighborTarget,
-        animationSpec = magneticSpring(motionLevel),
-        label = "AlarmSwipeNeighbor"
+    val deleteAction = MotionSwipeAction(
+        onSwipe = { dismissing = true },
+        icon = rememberVectorPainter(Icons.Default.Delete),
+        containerColor = SwipeDeleteContainerColor,
+        contentColor = SwipeDeleteIconColor
     )
-
-    val deleteIcon = rememberVectorPainter(Icons.Default.Delete)
-
-    Box(modifier = modifier.offset { IntOffset(neighborOffset.roundToInt(), 0) }) {
+    MotionCard(position = MotionItemPosition.Alone, containerColor = Color.Transparent,
+        contentPadding = 0.dp, longPressMorphEnabled = false, modifier = Modifier.graphicsLayer {
+        alpha = visibility.value
+        scaleX = if (motionLevel == MotionLevel.NONE) 1f else 0.96f + 0.04f * visibility.value
+        scaleY = scaleX
+    }) {
         MotionSwipeRow(
             key = rowKey,
-            motionLevel = motionLevel,
-            // Either direction deletes, matching the previous HardSwipeRow behaviour.
-            onSwipeLeft = onDelete,
-            onSwipeRight = onDelete,
-            leftContainerColor = SwipeDeleteContainerColor,
-            leftIconColor = SwipeDeleteIconColor,
-            leftIcon = deleteIcon,
-            rightContainerColor = SwipeDeleteContainerColor,
-            rightIconColor = SwipeDeleteIconColor,
-            rightIcon = deleteIcon,
-            onMagneticSwipeChanged = { translationPx, isDetached ->
-                swipeState.onSwipeChanged(index, translationPx, isDetached)
-            },
+            startAction = deleteAction,
+            endAction = deleteAction,
+            gap = 0.dp,
+            radius = 0f,
             content = content
         )
     }
@@ -1090,7 +1048,7 @@ private fun AlarmEditorSheet(
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
 
     // Time picker for editing existing alarm time
-    var showTimePicker by remember { mutableStateOf(false) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
     var showSoundPicker by remember { mutableStateOf(false) }
     var showPauseRangePicker by remember { mutableStateOf(false) }
     val ringtoneLauncher = rememberLauncherForActivityResult(
@@ -1250,280 +1208,284 @@ private fun AlarmEditorSheet(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp)
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Button(
-                onClick = onDelete,
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                enabled = true,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colorScheme.surfaceVariant,
-                    contentColor = Color(0xffe86364)
-                )
-            ) {
-                Text("Delete")
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            Button(
-                onClick = onSave,
-                contentPadding = PaddingValues(horizontal = 12.dp),
-                enabled = true
-            ) {
-                Text("Save")
-            }
-        }
-
-        // Content
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            // Big time row (tap to change time)
-            val cal = remember(draft.hour, draft.minutes) {
-                Calendar.getInstance().apply {
-                    set(Calendar.HOUR_OF_DAY, draft.hour)
-                    set(Calendar.MINUTE, draft.minutes)
+    val editorScrollState = rememberScrollState()
+    com.feldman.motion.MotionDropdownFolder(
+        inFolder = showTimePicker,
+        onBack = { showTimePicker = false },
+        modifier = Modifier.fillMaxWidth(),
+    ) { timePicker ->
+        if (timePicker) {
+            AlarmTimePickerDialog(
+                title = "Edit alarm",
+                embedded = true,
+                initialHour = draft.hour,
+                initialMinute = draft.minutes,
+                is24Hour = viewModel.is24HourFormat(),
+                onDismissRequest = { showTimePicker = false },
+                onConfirm = { hour, minute ->
+                    onDraftChange(
+                        // IMPORTANT: Preserve year/month/day when updating time
+                        draft.copy(
+                            hour = hour,
+                            minutes = minute,
+                            year = draft.year,
+                            month = draft.month,
+                            day = draft.day,
+                            enabled = true
+                        )
+                    )
                 }
-            }
-
-            Row(
+            )
+        } else {
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+                    .verticalScroll(editorScrollState)
             ) {
-                Row(
-                    modifier = Modifier
-                        .clip(shapes.medium)
-                        .clickable {
-                            showTimePicker = true
-                        },
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = DateFormat.format(
-                            if (viewModel.is24HourFormat()) "kk:mm" else "h:mm aa",
-                            cal
-                        ).toString(),
-                        fontSize = 40.sp,
-                        fontFamily = feldmanFont,
-                        color = colorScheme.onSurface
-                    )
-
-
-
-
-                }
-
-
-
-                Spacer(Modifier.weight(1f))
-
-                Row(
-                    modifier = Modifier
-                        .clip(shapes.medium)
-                        .clickable { showDatePicker = true },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_calendar_clock),
-                        contentDescription = null,
-                        tint = colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(22.dp)
-                    )
-
-                    Spacer(Modifier.width(12.dp))
-
-                    Column(Modifier.padding(vertical = 8.dp)) {
-
-                        if (date != null) {
-                            Text(
-                                text = DateFormat
-                                    .format("MMM d, yyyy", date)
-                                    .toString()
-                            )
-                        }
-                        else {
-                            Text(
-                                text = "Schedule alarm",
-                                style = typography.bodyLarge
-                            )
-                        }
-                    }
-
-                    if (date != null) {
-                        IconButton(
-                            onClick = {
-                                onDraftChange(
-                                    draft.copy(year = 0, month = 0, day = 0)
-                                )
-                            }
-                        ) {
-                            Icon(
-                                Icons.Default.Close,
-                                contentDescription = "Clear Date"
-                            )
-                        }
-                    }
-                }
-            }
-
-
-            if (nextTimeString != null) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Upcoming alarm\n${nextTimeString!!}",
-                        style = typography.bodyMedium,
-                        fontFamily = feldmanFont(weight = 450, round = 500f),
-                        fontSize = 15.sp,
-                        color = colorScheme.onBackground,
-                    )
-
-                    if (isDismissed && dismissedDayLabel != null) {
-                        // Show "Enable for Today/Tomorrow" chip
-                        AssistChip(
-                            onClick = {
-                                // Optimistic update: immediately hide the chip
-                                isDismissed = false
-                                dismissedDayLabel = null
-                                // Then do the actual undismiss
-                                viewModel.undismissAlarm(original)
-                            },
-                            label = {
-                                Text("Enable for $dismissedDayLabel")
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = colorScheme.primaryContainer,
-                                labelColor = colorScheme.onPrimaryContainer,
-                                leadingIconContentColor = colorScheme.onPrimaryContainer
-                            )
+                    Button(
+                        onClick = onDelete,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
+                        enabled = true,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colorScheme.surfaceVariant,
+                            contentColor = Color(0xffe86364)
                         )
+                    ) {
+                        Text("Delete")
                     }
-                }
-            }
-        }
 
-        // Pause Alarm
-        Spacer(Modifier.height(8.dp))
-        val isPaused = draft.pauseStartTime > 0L && draft.pauseEndTime > 0L
+                    Spacer(Modifier.weight(1f))
 
-        if (isPaused) {
-            // Show paused range with clear button
-            val startStr = DateFormat.getDateFormat(context).format(java.util.Date(draft.pauseStartTime))
-            val endStr = DateFormat.getDateFormat(context).format(java.util.Date(draft.pauseEndTime))
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Paused: $startStr - $endStr",
-                    style = typography.bodyMedium,
-                    color = colorScheme.error
-                )
-                IconButton(
-                    onClick = {
-                        onDraftChange(draft.copy(pauseStartTime = 0, pauseEndTime = 0))
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Clear pause",
-                        tint = colorScheme.error
-                    )
-                }
-            }
-        } else {
-            TextButton(
-                onClick = { showPauseRangePicker = true },
-                modifier = Modifier.padding(horizontal = 4.dp)
-            ) {
-                Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Pause alarm")
-            }
-        }
-
-
-        Spacer(Modifier.height(12.dp))
-
-        RepeatDaysChips(
-            daysOfWeek = draft.daysOfWeek,
-            onChange = { newDays ->
-                if (newDays.mBits != 0) {
-                    onDraftChange(draft.copy(daysOfWeek = newDays, year = 0, month = 0, day = 0))
-                } else {
-                    onDraftChange(draft.copy(daysOfWeek = newDays))
-                }
-            }
-        )
-
-        Spacer(Modifier.height(18.dp))
-
-        AlarmSettingsGroup(
-            draft = draft,
-            onDraftChange = onDraftChange,
-            onPickSound = { showSoundPicker = true }
-        )
-
-        Spacer(Modifier.height(18.dp))
-    }
-
-
-
-
-    if (showTimePicker) {
-        KeyboardFirstTimePickerDialog(
-            title = "Edit alarm",
-            initialHour = draft.hour,
-            initialMinute = draft.minutes,
-            is24Hour = viewModel.is24HourFormat(),
-            onDismissRequest = { showTimePicker = false },
-            onConfirm = { hour, minute ->
-                onDraftChange(
-                    // IMPORTANT: Preserve year/month/day when updating time
-                    draft.copy(
-                        hour = hour,
-                        minutes = minute,
-                        year = draft.year,
-                        month = draft.month,
-                        day = draft.day,
+                    Button(
+                        onClick = onSave,
+                        contentPadding = PaddingValues(horizontal = 12.dp),
                         enabled = true
-                    )
+                    ) {
+                        Text("Save")
+                    }
+                }
+
+                // Content
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                ) {
+                    // Big time row (tap to change time)
+                    val cal = remember(draft.hour, draft.minutes) {
+                        Calendar.getInstance().apply {
+                            set(Calendar.HOUR_OF_DAY, draft.hour)
+                            set(Calendar.MINUTE, draft.minutes)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .clip(shapes.medium)
+                                .clickable {
+                                    showTimePicker = true
+                                },
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = DateFormat.format(
+                                    if (viewModel.is24HourFormat()) "kk:mm" else "h:mm aa",
+                                    cal
+                                ).toString(),
+                                fontSize = 40.sp,
+                                fontFamily = MotionFonts.Default,
+                                color = colorScheme.onSurface
+                            )
+
+
+
+
+                        }
+
+
+
+                        Spacer(Modifier.weight(1f))
+
+                        Row(
+                            modifier = Modifier
+                                .clip(shapes.medium)
+                                .clickable { showDatePicker = true },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_calendar_clock),
+                                contentDescription = null,
+                                tint = colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(22.dp)
+                            )
+
+                            Spacer(Modifier.width(12.dp))
+
+                            Column(Modifier.padding(vertical = 8.dp)) {
+
+                                if (date != null) {
+                                    Text(
+                                        text = DateFormat
+                                            .format("MMM d, yyyy", date)
+                                            .toString()
+                                    )
+                                }
+                                else {
+                                    Text(
+                                        text = "Schedule alarm",
+                                        style = typography.bodyLarge
+                                    )
+                                }
+                            }
+
+                            if (date != null) {
+                                IconButton(
+                                    onClick = {
+                                        onDraftChange(
+                                            draft.copy(year = 0, month = 0, day = 0)
+                                        )
+                                    }
+                                ) {
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = "Clear Date"
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+
+                    if (nextTimeString != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Upcoming alarm\n${nextTimeString!!}",
+                                style = typography.bodyMedium,
+                                fontFamily = MotionFonts.feldman(weight = 450, round = 500f),
+                                fontSize = 15.sp,
+                                color = colorScheme.onBackground,
+                            )
+
+                            if (isDismissed && dismissedDayLabel != null) {
+                                // Show "Enable for Today/Tomorrow" chip
+                                AssistChip(
+                                    onClick = {
+                                        // Optimistic update: immediately hide the chip
+                                        isDismissed = false
+                                        dismissedDayLabel = null
+                                        // Then do the actual undismiss
+                                        viewModel.undismissAlarm(original)
+                                    },
+                                    label = {
+                                        Text("Enable for $dismissedDayLabel")
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Default.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    },
+                                    colors = AssistChipDefaults.assistChipColors(
+                                        containerColor = colorScheme.primaryContainer,
+                                        labelColor = colorScheme.onPrimaryContainer,
+                                        leadingIconContentColor = colorScheme.onPrimaryContainer
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Pause Alarm
+                Spacer(Modifier.height(8.dp))
+                val isPaused = draft.pauseStartTime > 0L && draft.pauseEndTime > 0L
+
+                if (isPaused) {
+                    // Show paused range with clear button
+                    val startStr = DateFormat.getDateFormat(context).format(java.util.Date(draft.pauseStartTime))
+                    val endStr = DateFormat.getDateFormat(context).format(java.util.Date(draft.pauseEndTime))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Paused: $startStr - $endStr",
+                            style = typography.bodyMedium,
+                            color = colorScheme.error
+                        )
+                        IconButton(
+                            onClick = {
+                                onDraftChange(draft.copy(pauseStartTime = 0, pauseEndTime = 0))
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Clear pause",
+                                tint = colorScheme.error
+                            )
+                        }
+                    }
+                } else {
+                    TextButton(
+                        onClick = { showPauseRangePicker = true },
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    ) {
+                        Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Pause alarm")
+                    }
+                }
+
+
+                Spacer(Modifier.height(12.dp))
+
+                RepeatDaysChips(
+                    daysOfWeek = draft.daysOfWeek,
+                    onChange = { newDays ->
+                        if (newDays.mBits != 0) {
+                            onDraftChange(draft.copy(daysOfWeek = newDays, year = 0, month = 0, day = 0))
+                        } else {
+                            onDraftChange(draft.copy(daysOfWeek = newDays))
+                        }
+                    }
                 )
-                showTimePicker = false
+
+                Spacer(Modifier.height(18.dp))
+
+                AlarmSettingsGroup(
+                    draft = draft,
+                    onDraftChange = onDraftChange,
+                    onPickSound = { showSoundPicker = true }
+                )
+
+                Spacer(Modifier.height(18.dp))
             }
-        )
+        }
     }
+
     if (showDatePicker) {
         val datePickerState = key(original.id) {
             rememberDatePickerState(
@@ -1532,29 +1494,27 @@ private fun AlarmEditorSheet(
                 yearRange = currentYear..2100
             )
         }
-        DatePickerDialog(
+        MotionDialog(
             onDismissRequest = { showDatePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { millis ->
-                            val newDate = Calendar.getInstance().apply { timeInMillis = millis }
-                            onDraftChange(draft.copy(
-                                year = newDate.get(Calendar.YEAR),
-                                month = newDate.get(Calendar.MONTH),
-                                day = newDate.get(Calendar.DAY_OF_MONTH),
-                                daysOfWeek = Weekdays.NONE
-                            ))
-                        }
-                        showDatePicker = false
-                    }
-                ) { Text("OK") }
+            confirmText = "OK",
+            onConfirm = {
+                datePickerState.selectedDateMillis?.let { millis ->
+                    val newDate = Calendar.getInstance().apply { timeInMillis = millis }
+                    onDraftChange(draft.copy(
+                        year = newDate.get(Calendar.YEAR),
+                        month = newDate.get(Calendar.MONTH),
+                        day = newDate.get(Calendar.DAY_OF_MONTH),
+                        daysOfWeek = Weekdays.NONE
+                    ))
+                }
+                showDatePicker = false
             },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
-            }
+            dismissText = "Cancel",
+            actionStyle = MotionDialogActionStyle.CompactIconAndText,
+            shapes = MotionDialogDefaults.shapes(surface = RoundedCornerShape(40.dp)),
+            sizes = MotionDialogDefaults.sizes(contentPadding = 16.dp, actionHeight = 48.dp)
         ) {
-            DatePicker(state = datePickerState)
+            DatePicker(state = datePickerState, colors = DatePickerDefaults.colors(containerColor = Color.Transparent))
         }
     }
 
@@ -1568,55 +1528,55 @@ private fun AlarmEditorSheet(
             )
         }
         
-        DatePickerDialog(
+        MotionDialog(
             onDismissRequest = { showPauseRangePicker = false },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val start = dateRangePickerState.selectedStartDateMillis
-                        val end = dateRangePickerState.selectedEndDateMillis
-                        if (start != null && end != null) {
-                            // DateRangePicker returns UTC midnight. We need to convert this to local
-                            // and make the range inclusive of the entire end day.
-                            
-                            val startCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
-                                timeInMillis = start
-                            }
-                            val endCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
-                                timeInMillis = end
-                            }
+            confirmText = "OK",
+            onConfirm = {
+                val start = dateRangePickerState.selectedStartDateMillis
+                val end = dateRangePickerState.selectedEndDateMillis
+                if (start != null && end != null) {
+                    // DateRangePicker returns UTC midnight. We need to convert this to local
+                    // and make the range inclusive of the entire end day.
 
-                            val localStart = Calendar.getInstance().apply {
-                                set(startCal.get(Calendar.YEAR), startCal.get(Calendar.MONTH), startCal.get(Calendar.DAY_OF_MONTH), 0, 0, 0)
-                                set(Calendar.MILLISECOND, 0)
-                            }.timeInMillis
-
-                            val localEnd = Calendar.getInstance().apply {
-                                set(endCal.get(Calendar.YEAR), endCal.get(Calendar.MONTH), endCal.get(Calendar.DAY_OF_MONTH), 23, 59, 59)
-                                set(Calendar.MILLISECOND, 999)
-                            }.timeInMillis
-
-                            onDraftChange(draft.copy(pauseStartTime = localStart, pauseEndTime = localEnd))
-                        }
-                        showPauseRangePicker = false
+                    val startCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+                        timeInMillis = start
                     }
-                ) { Text("OK") }
+                    val endCal = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+                        timeInMillis = end
+                    }
+
+                    val localStart = Calendar.getInstance().apply {
+                        set(startCal.get(Calendar.YEAR), startCal.get(Calendar.MONTH), startCal.get(Calendar.DAY_OF_MONTH), 0, 0, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }.timeInMillis
+
+                    val localEnd = Calendar.getInstance().apply {
+                        set(endCal.get(Calendar.YEAR), endCal.get(Calendar.MONTH), endCal.get(Calendar.DAY_OF_MONTH), 23, 59, 59)
+                        set(Calendar.MILLISECOND, 999)
+                    }.timeInMillis
+
+                    onDraftChange(draft.copy(pauseStartTime = localStart, pauseEndTime = localEnd))
+                }
+                showPauseRangePicker = false
             },
-            dismissButton = {
-                TextButton(onClick = { showPauseRangePicker = false }) { Text("Cancel") }
-            }
+            dismissText = "Cancel",
+            actionStyle = MotionDialogActionStyle.CompactIconAndText,
+            shapes = MotionDialogDefaults.shapes(surface = RoundedCornerShape(40.dp)),
+            sizes = MotionDialogDefaults.sizes(contentPadding = 16.dp, actionHeight = 48.dp)
         ) {
-            DateRangePicker(state = dateRangePickerState)
+            DateRangePicker(state = dateRangePickerState,
+                modifier = Modifier.heightIn(max = (LocalConfiguration.current.screenHeightDp.dp - 160.dp).coerceAtLeast(180.dp)),
+                colors = DatePickerDefaults.colors(containerColor = Color.Transparent))
         }
     }
 }
 /** Which duration picker dialog the settings group currently has open. */
 private enum class AlarmDurationPicker { CRESCENDO, SNOOZE, AUTO_SILENCE }
 
-private val AlarmCardTopShape = RoundedCornerShape(16.dp, 16.dp, 2.dp, 2.dp)
-private val AlarmCardMiddleShape = RoundedCornerShape(2.dp)
-private val AlarmCardBottomShape = RoundedCornerShape(2.dp, 2.dp, 16.dp, 16.dp)
-private val AlarmCardSingleShape = RoundedCornerShape(16.dp)
+private val AlarmCardTopShape = RoundedCornerShape(MotionSectionDefaults.OuterCornerRadius, MotionSectionDefaults.OuterCornerRadius, MotionSectionDefaults.InnerCornerRadius, MotionSectionDefaults.InnerCornerRadius)
+private val AlarmCardMiddleShape = RoundedCornerShape(MotionSectionDefaults.InnerCornerRadius)
+private val AlarmCardBottomShape = RoundedCornerShape(MotionSectionDefaults.InnerCornerRadius, MotionSectionDefaults.InnerCornerRadius, MotionSectionDefaults.OuterCornerRadius, MotionSectionDefaults.OuterCornerRadius)
+private val AlarmCardSingleShape = RoundedCornerShape(MotionSectionDefaults.OuterCornerRadius)
 
 private fun alarmCardShape(index: Int, count: Int) = when {
     count == 1 -> AlarmCardSingleShape
@@ -1784,7 +1744,7 @@ fun AlarmSettingsGroup(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing)) {
         rows.forEachIndexed { index, row ->
             row(alarmCardShape(index, rows.size))
         }
@@ -1952,12 +1912,12 @@ fun AlarmValueCard(
 ) {
     val colors = colorScheme
 
-    Card(
+    MotionCard(
+        position = MotionItemPosition.Alone,
+        contentPadding = 0.dp,
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceVariant
-        ),
+        containerColor = colors.surfaceVariant
     ) {
         Row(
             modifier = Modifier
@@ -2002,12 +1962,12 @@ fun AlarmSwitchCard(
 ) {
     val colors = colorScheme
 
-    Card(
+    MotionCard(
+        position = MotionItemPosition.Alone,
+        contentPadding = 0.dp,
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceVariant
-        ),
+        containerColor = colors.surfaceVariant
     ) {
         Row(
             modifier = Modifier
@@ -2049,12 +2009,12 @@ fun AlarmVolumeCard(
 ) {
     val colors = colorScheme
 
-    Card(
+    MotionCard(
+        position = MotionItemPosition.Alone,
+        contentPadding = 0.dp,
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceVariant
-        ),
+        containerColor = colors.surfaceVariant
     ) {
         Column(
             modifier = Modifier
@@ -2111,12 +2071,12 @@ fun SoundRowCard(
         } ?: "Default"
     }
 
-    Card(
+    MotionCard(
+        position = MotionItemPosition.Alone,
+        contentPadding = 0.dp,
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceVariant
-        ),
+        containerColor = colors.surfaceVariant
     ) {
         Row(
             modifier = Modifier
@@ -2188,12 +2148,12 @@ fun AlarmNameCard(
 ) {
     val colors = colorScheme
 
-    Card(
+    MotionCard(
+        position = MotionItemPosition.Alone,
+        contentPadding = 0.dp,
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceVariant
-        ),
+        containerColor = colors.surfaceVariant
     ) {
         Row(
             modifier = Modifier
@@ -2301,12 +2261,12 @@ fun VibrateCard(
 ) {
     val colors = colorScheme
 
-    Card(
+    MotionCard(
+        position = MotionItemPosition.Alone,
+        contentPadding = 0.dp,
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(
-            containerColor = colors.surfaceVariant
-        ),
+        containerColor = colors.surfaceVariant
     ) {
         Row(
             modifier = Modifier

@@ -2,12 +2,27 @@ package com.feldman.clock.app.navigation
 
 import com.feldman.clock.R
 
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 class DestBackStack(start: Dest) {
+    companion object {
+        val Saver = listSaver<DestBackStack, ArrayList<Dest>>(
+            save = { state -> state.stacks.values.map { ArrayList(it) } },
+            restore = { saved ->
+                DestBackStack(saved.first().first()).apply {
+                    stacks = saved.associateTo(linkedMapOf()) { stack ->
+                        stack.first() to mutableStateListOf(*stack.toTypedArray())
+                    }
+                    currentTop = stacks.keys.last()
+                    sync()
+                }
+            }
+        )
+    }
 
     private val initialStack = when (start) {
         Dest.SetupNotifications -> listOf(Dest.SetupWelcome, Dest.SetupNotifications)

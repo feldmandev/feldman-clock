@@ -17,7 +17,7 @@ import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.settings.rememberBooleanPreference
 import com.feldman.clock.ui.settings.rememberStringPreference
 import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -38,7 +38,7 @@ fun ClockSettingsPage(
         "2025-01-11" to "yyyy-MM-dd"
     )
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = "Clock Settings",
@@ -47,9 +47,9 @@ fun ClockSettingsPage(
             )
         }
     ) {
-        title("Time Format")
-        section {
-            dropdownItem(
+        Title("Time Format")
+        Section {
+            DropdownItem(
                 label = "Time Format",
                 options = listOf("12-hour (1:00 PM)", "24-hour (13:00)", "System default"),
                 selected = when (timeFormat) {
@@ -67,9 +67,9 @@ fun ClockSettingsPage(
             )
         }
 
-        title("Date Format")
-        section {
-            dropdownItem(
+        Title("Date Format")
+        Section {
+            DropdownItem(
                 label = "Date Format",
                 options = dateOptions.map { it.first },
                 selected = dateOptions.find { it.second == dateFormat }?.first ?: dateOptions[0].first,
@@ -79,9 +79,9 @@ fun ClockSettingsPage(
             )
         }
 
-        title("Display Options")
-        section {
-            switchItem(
+        Title("Display Options")
+        Section {
+            SwitchItem(
                 title = "Display Seconds",
                 description = "Show seconds in the digital clock",
                 checked = showSeconds,
@@ -89,6 +89,6 @@ fun ClockSettingsPage(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(100.dp)) }
+        Item { Spacer(modifier = Modifier.height(100.dp)) }
     }
 }

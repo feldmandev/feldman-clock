@@ -43,7 +43,7 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 import com.feldman.clock.app.navigation.Dest
 import androidx.compose.foundation.layout.Box
-import com.feldman.motion.feldmanFont
+import com.feldman.motion.MotionFonts
 import kotlin.math.abs
 
 @Composable
@@ -158,7 +158,7 @@ fun ExpiredTimerItem(timer: Timer) {
         Text(
             text = if (timer.label.isNullOrEmpty()) stringResource(R.string.timer_times_up) else timer.label,
             style = MaterialTheme.typography.headlineMedium,
-            fontFamily = feldmanFont(weight = 350),
+            fontFamily = MotionFonts.feldman(weight = 350),
             textAlign = TextAlign.Center
         )
 
@@ -167,7 +167,7 @@ fun ExpiredTimerItem(timer: Timer) {
         Text(
             text = formatNegativeDuration(timer.remainingTime),
             style = MaterialTheme.typography.displayMedium,
-            fontFamily = feldmanFont
+            fontFamily = MotionFonts.Default
         )
 
         Spacer(modifier = Modifier.height(16.dp))

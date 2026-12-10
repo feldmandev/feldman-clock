@@ -37,8 +37,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.feldman.motion.ItemPosition
+import com.feldman.motion.MotionSectionDefaults
+import com.feldman.motion.MotionItemPosition
 import com.feldman.motion.MotionButton
+import com.feldman.motion.MotionButtonDefaults
 import com.feldman.motion.MotionCard
 import com.feldman.motion.MotionSwitch
 import com.feldman.motion.rememberSymbolPainter
@@ -136,9 +138,7 @@ fun ClockAlarmListContent(
             MotionButton(
                 icon = "close",
                 onClick = onDismiss,
-                width = 48.dp,
-                height = 48.dp,
-                iconSize = 22.dp
+                sizes = MotionButtonDefaults.sizes(width = 48.dp, height = 48.dp, iconSize = 22.dp),
             )
         }
         Spacer(Modifier.height(14.dp))
@@ -157,13 +157,13 @@ fun ClockAlarmListContent(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing)) {
                     itemsIndexed(alarms, key = { _, alarm -> alarm.id }) { index, alarm ->
                         val position = when {
-                            alarms.size == 1 -> ItemPosition.Alone
-                            index == 0 -> ItemPosition.Start
-                            index == alarms.lastIndex -> ItemPosition.End
-                            else -> ItemPosition.Middle
+                            alarms.size == 1 -> MotionItemPosition.Alone
+                            index == 0 -> MotionItemPosition.Start
+                            index == alarms.lastIndex -> MotionItemPosition.End
+                            else -> MotionItemPosition.Middle
                         }
                         MotionCard(
                             position = position,
@@ -215,7 +215,7 @@ fun ClockAlarmListContent(
             icon = "add_alarm",
             onClick = { creating = true },
             modifier = Modifier.fillMaxWidth(),
-            height = 56.dp
+            sizes = MotionButtonDefaults.sizes(height = 56.dp),
         )
     }
 

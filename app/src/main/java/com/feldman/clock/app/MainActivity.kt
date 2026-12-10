@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.edit
 import com.feldman.clock.app.ClockApp
 import com.feldman.clock.app.navigation.Dest
-import com.feldman.motion.AppTheme
+import com.feldman.motion.MotionTheme
 
 class MainActivity : ComponentActivity() {
     companion object {
@@ -29,7 +29,7 @@ class MainActivity : ComponentActivity() {
         currentIntent.value = intent
 
         setContent {
-            AppTheme {
+            MotionTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

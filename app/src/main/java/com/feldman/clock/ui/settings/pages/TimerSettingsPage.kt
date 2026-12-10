@@ -28,7 +28,7 @@ import com.feldman.clock.ui.settings.rememberBooleanPreference
 import com.feldman.clock.ui.settings.rememberIntStringPreference
 import com.feldman.clock.ui.settings.rememberStringPreference
 import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,7 +98,7 @@ fun TimerSettingsPage(
         else -> 60
     }
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = "Timers Settings",
@@ -107,9 +107,9 @@ fun TimerSettingsPage(
             )
         }
     ) {
-        title("Sound & Vibration")
-        section {
-            pageItem(
+        Title("Sound & Vibration")
+        Section {
+            PageItem(
                 title = "Timer Sound",
                 description = ringtoneTitle,
                 icon = painterResource(R.drawable.ic_music_note),
@@ -124,19 +124,19 @@ fun TimerSettingsPage(
                     ringtoneLauncher.launch(intent)
                 }
             )
-            switchItem(
+            SwitchItem(
                 title = "Vibrate",
                 description = "Vibrate when timer ends",
                 checked = vibrate,
                 onCheckedChange = { vibrate = it }
             )
-            dropdownItem(
+            DropdownItem(
                 label = "Auto-silence",
                 options = listOf("30 seconds", "1 minute", "5 minutes", "10 minutes", "Never"),
                 selected = formatDuration(autoSilence),
                 onSelected = { autoSilence = parseDuration(it) }
             )
-            dropdownItem(
+            DropdownItem(
                 label = "Volume Crescendo",
                 options = listOf("None", "5 seconds", "10 seconds", "30 seconds", "1 minute"),
                 selected = formatDuration(crescendo),
@@ -144,15 +144,15 @@ fun TimerSettingsPage(
             )
         }
 
-        title("Quick Actions")
-        section {
-            switchItem(
+        Title("Quick Actions")
+        Section {
+            SwitchItem(
                 title = "Flip to stop",
                 description = "Flip the phone to stop the timer",
                 checked = flipAction,
                 onCheckedChange = { flipAction = it }
             )
-            switchItem(
+            SwitchItem(
                 title = "Shake to stop",
                 description = "Shake the phone to stop the timer",
                 checked = shakeAction,
@@ -160,9 +160,9 @@ fun TimerSettingsPage(
             )
         }
 
-        title("General")
-        section {
-            dropdownItem(
+        Title("General")
+        Section {
+            DropdownItem(
                 label = "Add time button value",
                 options = listOf("15 seconds", "30 seconds", "1 minute", "2 minutes", "5 minutes"),
                 selected = formatDuration(addTimeValue),
@@ -170,6 +170,6 @@ fun TimerSettingsPage(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(100.dp)) }
+        Item { Spacer(modifier = Modifier.height(100.dp)) }
     }
 }

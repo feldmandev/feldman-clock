@@ -2,28 +2,28 @@ package com.feldman.clock.ui.components
 
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
-import com.feldman.motion.feldmanFont
-import com.feldman.motion.rememberExpressiveDesign
+import com.feldman.motion.MotionFonts
+import com.feldman.motion.rememberMotionExpressiveDesign
 
 @Composable
 fun ClockPageTitle(text: String) {
-    if (rememberExpressiveDesign()) {
+    if (rememberMotionExpressiveDesign()) {
         Text(
             text = text,
             color = MaterialTheme.colorScheme.primary,
-            fontFamily = feldmanFont(width = 120f, weight = 900),
+            fontFamily = MotionFonts.feldman(width = 120f, weight = 900),
             fontSize = 26.sp
         )
     } else {
@@ -50,21 +50,15 @@ fun ClockAppBarIconButton(
 @Composable
 fun ExpressiveContentSurface(
     modifier: Modifier = Modifier,
+    chromeColor: Color,
     content: @Composable () -> Unit
 ) {
-    val expressive = rememberExpressiveDesign()
+    val expressive = rememberMotionExpressiveDesign()
     Surface(
-        modifier = modifier
-            .fillMaxSize()
-            .then(
-                if (expressive) {
-                    Modifier
-                        .padding(horizontal = 12.dp)
-                        .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp))
-                } else {
-                    Modifier
-                }
-            ),
+        modifier = modifier.fillMaxSize().background(chromeColor).then(
+            if (expressive) Modifier.clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp))
+            else Modifier
+        ),
         color = if (expressive) MaterialTheme.colorScheme.surfaceContainerLow else Color.Transparent,
         content = content
     )

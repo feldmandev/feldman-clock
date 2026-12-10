@@ -43,7 +43,7 @@ import androidx.core.graphics.createBitmap
 import androidx.graphics.shapes.RoundedPolygon
 import com.feldman.clock.settings.SettingsDAO
 import com.feldman.clock.ui.standby.util.color.toComposeColor
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -126,7 +126,7 @@ fun WidgetPickerScreen(
         }
     }
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             OutlinedTextField(
                 value = searchQuery,
@@ -144,18 +144,18 @@ fun WidgetPickerScreen(
     ) {
 
         if (isLoading) {
-            item {
+            Item {
                 Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator()
                 }
             }
         } else {
-            section {
+            Section {
                 filteredAppGroups.forEach { appGroup ->
                     val isSearching = searchQuery.isNotBlank()
                     val expanded = if (isSearching) true else (expandedPackages[appGroup.packageName] ?: false)
 
-                    item(
+                    Item(
                         key = appGroup.packageName,
                         modifier = Modifier.clickable {
                             if (!isSearching) expandedPackages[appGroup.packageName] = !expanded
@@ -165,7 +165,7 @@ fun WidgetPickerScreen(
                     }
 
                     appGroup.widgets.forEach { widget ->
-                        item(
+                        Item(
                             key = widget.providerInfo.provider.flattenToString(),
                             modifier = Modifier.clickable { onWidgetSelected(widget.providerInfo) },
                             visible = expanded

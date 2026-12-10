@@ -48,10 +48,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.feldman.clock.R
-import com.feldman.motion.BouncingPhysicsModel
-import com.feldman.motion.BouncingShapeSpec
-import com.feldman.motion.BouncingShapes
+import com.feldman.motion.MotionShapesPhysicsModel
+import com.feldman.motion.MotionShapeSpec
+import com.feldman.motion.MotionShapes
 import com.feldman.motion.MotionButton
+import com.feldman.motion.MotionButtonDefaults
 import com.feldman.motion.MotionButtonState
 
 @Composable
@@ -86,15 +87,15 @@ private fun rememberPermissionState(
 @Composable
 private fun SetupPageSurface(content: @Composable () -> Unit) {
     Box(Modifier.fillMaxSize()) {
-        BouncingShapes(
+        MotionShapes(
             variation = 1,
             areaExtraFraction = 0.500f,
             speedMultiplier = 1.000f,
-            physicsModel = BouncingPhysicsModel.Animated,
+            physicsModel = MotionShapesPhysicsModel.Animated,
             gravityMetersPerSecondSquared = 10.000f,
             metersAcrossShortSide = 2.000f,
             shapeSpecs = listOf(
-                BouncingShapeSpec(
+                MotionShapeSpec(
                     shape = MaterialShapes.Cookie9Sided,
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                     xFraction = 0.934f,
@@ -120,7 +121,7 @@ private fun SetupPageSurface(content: @Composable () -> Unit) {
                     filled = true,
                     strokeWidthFraction = 0.00850f
                 ),
-                BouncingShapeSpec(
+                MotionShapeSpec(
                     shape = MaterialShapes.Pill,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     xFraction = 1.105f,
@@ -155,7 +156,7 @@ private fun SetupPageSurface(content: @Composable () -> Unit) {
                     filled = true,
                     strokeWidthFraction = 0.00850f
                 ),
-                BouncingShapeSpec(
+                MotionShapeSpec(
                     shape = MaterialShapes.Gem,
                     color = MaterialTheme.colorScheme.tertiary,
                     xFraction = 0.081f,
@@ -230,9 +231,8 @@ fun SetupWelcomePage(onNext: () -> Unit) {
             MotionButton(
                 text = stringResource(R.string.setup_next),
                 onClick = onNext,
-                fontSize = 22.sp,
-                height = 76.dp,
-                modifier = Modifier.fillMaxWidth()
+                sizes = MotionButtonDefaults.sizes(fontSize = 22.sp, height = 76.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -304,22 +304,20 @@ private fun SetupNavigationButtons(
         MotionButton(
             text = backText,
             onClick = onBack,
-            fontSize = 16.sp,
-            height = 52.dp,
+            sizes = MotionButtonDefaults.sizes(fontSize = 16.sp, height = 52.dp),
             modifier = Modifier.weight(1f),
-            defaultState = MotionButtonState(
+            states = MotionButtonDefaults.states(default = MotionButtonState(
                 backgroundColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.primary,
                 outlineWidth = 2.dp,
                 outlineColor = MaterialTheme.colorScheme.primary
-            )
+            )),
         )
         MotionButton(
             text = nextText,
             onClick = onNext,
-            fontSize = 16.sp,
-            height = 52.dp,
-            modifier = Modifier.weight(1f)
+            sizes = MotionButtonDefaults.sizes(fontSize = 16.sp, height = 52.dp),
+            modifier = Modifier.weight(1f),
         )
     }
 }
@@ -466,9 +464,8 @@ fun SetupDonePage(onDone: () -> Unit, onBack: () -> Unit) {
             MotionButton(
                 text = stringResource(R.string.setup_done),
                 onClick = onDone,
-                fontSize = 16.sp,
-                height = 52.dp,
-                modifier = Modifier.fillMaxWidth()
+                sizes = MotionButtonDefaults.sizes(fontSize = 16.sp, height = 52.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

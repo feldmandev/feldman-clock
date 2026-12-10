@@ -22,7 +22,8 @@ import com.feldman.clock.ui.theme.isDarkTheme
 import com.feldman.clock.ui.widgets.AnalogClockWidgetProvider
 import com.feldman.clock.ui.widgets.DigitalClockWidgetProvider
 import com.feldman.clock.ui.widgets.WidgetConfigureActivity
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
+import com.feldman.motion.MotionSectionDefaults
 
 private data class PlacedWidget(
     val appWidgetId: Int,
@@ -60,7 +61,7 @@ fun WidgetsSettingsPage(
         }
     }
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = "Widgets",
@@ -70,8 +71,8 @@ fun WidgetsSettingsPage(
         }
     ) {
         if (placed.isEmpty()) {
-            title("Home Screen Widgets")
-            item {
+            Title("Home Screen Widgets")
+            Item {
                 Text(
                     text = "No clock widgets on your home screen yet.\n\n" +
                         "Long-press an empty spot on the home screen, tap Widgets, then pick a " +
@@ -85,15 +86,17 @@ fun WidgetsSettingsPage(
                 )
             }
         } else {
-            title("On Your Home Screen")
-            section {
+            Title("On Your Home Screen")
+            Section {
                 placed.forEach { widget ->
-                    pageItem(
+                    PageItem(
                         title = widget.title,
                         description = "Shape, date and contents",
                         icon = painterResource(widget.iconRes),
-                        backgroundColor = SettingsCategoryColor.CLOCK.container(isDarkTheme()),
-                        iconColor = SettingsCategoryColor.CLOCK.content(isDarkTheme()),
+                        iconStyle = MotionSectionDefaults.iconStyle(
+                            containerColor = SettingsCategoryColor.CLOCK.container(isDarkTheme()),
+                            contentColor = SettingsCategoryColor.CLOCK.content(isDarkTheme()),
+                        ),
                         onClick = {
                             context.startActivity(
                                 Intent(context, WidgetConfigureActivity::class.java).apply {
@@ -110,6 +113,6 @@ fun WidgetsSettingsPage(
             }
         }
 
-        item { Spacer(Modifier.height(100.dp)) }
+        Item { Spacer(Modifier.height(100.dp)) }
     }
 }

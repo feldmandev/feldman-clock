@@ -51,7 +51,8 @@ import com.feldman.clock.settings.SettingsDAO
 import com.feldman.clock.ui.standby.activities.PreviewActivity
 import com.feldman.clock.ui.standby.util.color.toComposeColor
 import com.feldman.clock.settings.PreferencesKeys
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
+import com.feldman.motion.MotionDynamicColorSwatch
 import androidx.core.content.edit
 import com.feldman.clock.app.navigation.Dest
 import com.feldman.clock.ui.settings.SettingsCategoryColor
@@ -127,7 +128,7 @@ fun StandbySettingsPage(
     val isSplitClock = state.currentStyle == ClockStyle.DIGITAL_SPLIT_12 ||
         state.currentStyle == ClockStyle.DIGITAL_SPLIT_24
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Standby") },
@@ -152,12 +153,12 @@ fun StandbySettingsPage(
     ) {
 
         //Clock Style
-        title("Clock style")
+        Title("Clock style")
 
-        section {
+        Section {
 
 
-            segmentedPickerItem(
+            SegmentedPickerItem(
                 options = listOf(
                     "12h stacked",
                     "24h side",
@@ -185,13 +186,13 @@ fun StandbySettingsPage(
         }
         
         // Layout
-        title("Layout")
+        Title("Layout")
         val layouts = listOf(
             StandbyPageLayout.PAGER,
             StandbyPageLayout.SPLIT
         )
-        section {
-            segmentedPickerItem(
+        Section {
+            SegmentedPickerItem(
                 options = listOf(
                     "Pager",
                     "Split"
@@ -211,10 +212,10 @@ fun StandbySettingsPage(
 
 
         // ───────────────────── Display ─────────────────────
-        title("Display")
+        Title("Display")
 
-        section {
-            switchItem(
+        Section {
+            SwitchItem(
                 title = "Show seconds",
                 description = "Display seconds on the clock",
                 visible = !isSplitClock,
@@ -229,7 +230,7 @@ fun StandbySettingsPage(
                     }
                 }
             )
-            switchItem(
+            SwitchItem(
                 title = "Show day and date",
                 description = "Dock the day and date below the time",
                 visible = isSplitClock,
@@ -239,7 +240,7 @@ fun StandbySettingsPage(
                     prefs.edit { putBoolean(PreferencesKeys.KEY_STANDBY_SHOW_DATE, enabled) }
                 }
             )
-            switchItem(
+            SwitchItem(
                 title = "Show next alarm",
                 description = "Show the next scheduled alarm below the time",
                 visible = isSplitClock,
@@ -252,11 +253,11 @@ fun StandbySettingsPage(
         }
 
         // ───────────────────── Appearance ─────────────────────
-        title("Appearance")
-        section {
+        Title("Appearance")
+        Section {
 
 
-            segmentedPickerItem(
+            SegmentedPickerItem(
                 options = listOf("Auto", "Portrait", "Landscape"),
                 icons = listOf(
                     painterResource(R.drawable.ic_auto_rotate),
@@ -277,7 +278,7 @@ fun StandbySettingsPage(
                 }
             )
 
-            switchItem(
+            SwitchItem(
                 title = "Single color mode",
                 description = "Use one color for all digits instead of multiple colors",
                 visible = state.currentStyle == ClockStyle.DIGITAL,
@@ -296,9 +297,9 @@ fun StandbySettingsPage(
         }
 
         if (!isSplitClock) {
-            title("Color")
-            section {
-                colorPickerItem(
+            Title("Color")
+            Section {
+                ColorPickerItem(
                     key = PreferencesKeys.KEY_STANDBY_CLOCK_COLOR_PICKER,
                     colors = TEXT_SWATCHES.map { it.second },
                     selectedIndex = if (state.dynamicColor) -1 else {
@@ -313,15 +314,17 @@ fun StandbySettingsPage(
                             putBoolean(PreferencesKeys.KEY_STANDBY_DYNAMIC_COLOR, false)
                         }
                     },
-                    dynamicColor = colorScheme.primary,
-                    dynamicColorSelected = state.dynamicColor,
-                    onDynamicColorSelected = {
-                        state.dynamicColor = true
-                        prefs.edit { putBoolean(PreferencesKeys.KEY_STANDBY_DYNAMIC_COLOR, true) }
-                    },
-                    dynamicColorIcon = painterResource(R.drawable.ic_palette)
+                    dynamicColor = MotionDynamicColorSwatch(
+                        color = colorScheme.primary,
+                        selected = state.dynamicColor,
+                        onSelected = {
+                            state.dynamicColor = true
+                            prefs.edit { putBoolean(PreferencesKeys.KEY_STANDBY_DYNAMIC_COLOR, true) }
+                        },
+                        icon = painterResource(R.drawable.ic_palette),
+                    ),
                 )
-                switchItem(
+                SwitchItem(
                     title = "Vibrant colors",
                     description = "Use more saturated, expressive colors",
                     checked = state.vibrantPalette,
@@ -335,9 +338,9 @@ fun StandbySettingsPage(
                 )
             }
         } else {
-            title("Hour color")
-            section {
-                colorPickerItem(
+            Title("Hour color")
+            Section {
+                ColorPickerItem(
                     key = PreferencesKeys.KEY_STANDBY_HOUR_COLOR_PICKER,
                     colors = TEXT_SWATCHES.map { it.second },
                     selectedIndex = TEXT_SWATCHES.indexOfFirst { it.second == state.selectedHourColor },
@@ -349,9 +352,9 @@ fun StandbySettingsPage(
                 )
             }
 
-            title("Minute color")
-            section {
-                colorPickerItem(
+            Title("Minute color")
+            Section {
+                ColorPickerItem(
                     key = PreferencesKeys.KEY_STANDBY_MINUTE_COLOR_PICKER,
                     colors = TEXT_SWATCHES.map { it.second },
                     selectedIndex = TEXT_SWATCHES.indexOfFirst { it.second == state.selectedMinuteColor },
@@ -364,9 +367,9 @@ fun StandbySettingsPage(
             }
 
             if (state.showDate) {
-                title("Day and date")
-                section {
-                    dropdownItem(
+                Title("Day and date")
+                Section {
+                    DropdownItem(
                         label = "Format",
                         options = STANDBY_DATE_FORMATS.map { it.first },
                         selected = STANDBY_DATE_FORMATS
@@ -383,7 +386,7 @@ fun StandbySettingsPage(
                             }
                         }
                     )
-                    colorPickerItem(
+                    ColorPickerItem(
                         key = PreferencesKeys.KEY_STANDBY_DATE_COLOR_PICKER,
                         colors = TEXT_SWATCHES.map { it.second },
                         selectedIndex = TEXT_SWATCHES.indexOfFirst { it.second == state.selectedDateColor },
@@ -393,7 +396,7 @@ fun StandbySettingsPage(
                             prefs.edit { putInt(PreferencesKeys.KEY_STANDBY_DATE_COLOR_PICKER, color.toArgb()) }
                         }
                     )
-                    item {
+                    Item {
                         ClockAppearanceSlider(
                             title = "Date size",
                             value = state.dateSize,
@@ -406,7 +409,7 @@ fun StandbySettingsPage(
                             }
                         )
                     }
-                    item {
+                    Item {
                         ClockAppearanceSlider(
                             title = "Space below time",
                             value = state.dateSpacing,
@@ -424,9 +427,9 @@ fun StandbySettingsPage(
             }
 
             if (state.showNextAlarm) {
-                title("Next alarm")
-                section {
-                    colorPickerItem(
+                Title("Next alarm")
+                Section {
+                    ColorPickerItem(
                         key = PreferencesKeys.KEY_STANDBY_NEXT_ALARM_COLOR_PICKER,
                         colors = TEXT_SWATCHES.map { it.second },
                         selectedIndex = TEXT_SWATCHES.indexOfFirst { it.second == state.selectedNextAlarmColor },
@@ -446,10 +449,10 @@ fun StandbySettingsPage(
         // ───────────────────── Split clock appearance ─────────────────────
         if (isSplitClock) {
 
-            title("Clock appearance")
+            Title("Clock appearance")
 
-            section {
-                item {
+            Section {
+                Item {
                     ClockAppearanceSlider(
                         title = "Overall size",
                         value = state.scale,
@@ -460,7 +463,7 @@ fun StandbySettingsPage(
                         }
                     )
                 }
-                item {
+                Item {
                     ClockAppearanceSlider(
                         title = "Time spacing",
                         value = state.timeSpacing,
@@ -474,7 +477,7 @@ fun StandbySettingsPage(
                         }
                     )
                 }
-                item {
+                Item {
                     ClockAppearanceSlider(
                         title = "Stroke weight",
                         value = state.clockWeight,
@@ -487,7 +490,7 @@ fun StandbySettingsPage(
                         }
                     )
                 }
-                switchItem(
+                SwitchItem(
                     title = "Automatic width",
                     description = "Fit the font width to the available clock space",
                     checked = state.automaticClockWidth,
@@ -499,7 +502,7 @@ fun StandbySettingsPage(
                     }
                 )
                 if (!state.automaticClockWidth) {
-                    segmentedPickerItem(
+                    SegmentedPickerItem(
                         options = listOf("Thin", "Normal", "Wide"),
                         icons = listOf(
                             painterResource(R.drawable.ic_text_decrease),
@@ -518,7 +521,7 @@ fun StandbySettingsPage(
                             }
                         }
                     )
-                    item {
+                    Item {
                         ClockAppearanceSlider(
                             title = "Advanced width",
                             value = state.clockWidth,
@@ -533,7 +536,7 @@ fun StandbySettingsPage(
                         )
                     }
                 }
-                item {
+                Item {
                     ClockAppearanceSlider(
                         title = "Roundness",
                         value = state.clockRoundness,
@@ -548,7 +551,7 @@ fun StandbySettingsPage(
                 }
             }
         }
-        item {
+        Item {
             Spacer(Modifier.height(100.dp))
         }
     }

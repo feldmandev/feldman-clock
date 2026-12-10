@@ -17,6 +17,9 @@ import android.text.format.DateFormat.getTimeFormat
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import com.feldman.clock.core.alarm.AlarmChallengePrefs
 import com.feldman.clock.core.storage.provider.Alarm
 import com.feldman.clock.core.storage.provider.ClockContract
@@ -35,6 +38,7 @@ import com.feldman.clock.core.util.AlarmUtils
 import com.feldman.clock.settings.SettingsDAO
 
 class AlarmViewModel(application: Application) : AndroidViewModel(application) {
+    var editingDraft by mutableStateOf<AlarmUi?>(null)
 
     private val _alarms = MutableStateFlow<List<AlarmUi>>(emptyList())
     val alarms: StateFlow<List<AlarmUi>> = _alarms

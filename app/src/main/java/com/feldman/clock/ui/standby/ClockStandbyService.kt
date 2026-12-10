@@ -33,7 +33,8 @@ import com.feldman.clock.ui.standby.util.color.toComposeColor
 import android.view.WindowManager
 import com.feldman.clock.ui.standby.util.standbyservice.isInPreviewModeSafe
 import com.feldman.clock.ui.standby.widgets.ClockAppWidgetHost
-import com.feldman.motion.AppTheme
+import com.feldman.motion.MotionTheme
+import com.materialkolor.PaletteStyle
 import android.util.Log
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -241,7 +242,7 @@ class ClockStandbyService :
 
         val composeView = ComposeView(this).apply {
             setContent {
-                AppTheme(baseColor = if (!dynamicColor) clockColor else null, useVibrantPalette = if (!dynamicColor) vibrantPalette else null) {
+                MotionTheme(baseColor = if (!dynamicColor) clockColor else null, paletteStyle = if (dynamicColor) null else if (vibrantPalette) PaletteStyle.Vibrant else PaletteStyle.TonalSpot) {
                     ClockStandby(
                         onDismiss = {
                             Log.d(CLOCK_WIDGET_HOST_TAG, "Dream finish requested by ClockStandby onDismiss")

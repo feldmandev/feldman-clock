@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.feldman.clock.ui.settings.SettingsCategoryColor
 import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.AppTheme
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionTheme
+import com.feldman.motion.MotionScaffold
 
 /**
  * Configuration screen for both clock widgets, reached by long-pressing the widget on the home
@@ -62,7 +62,7 @@ class WidgetConfigureActivity : ComponentActivity() {
         val screenTitle = if (isAnalog) "Analog Widget" else "Digital Widget"
 
         setContent {
-            AppTheme {
+            MotionTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -120,7 +120,7 @@ private fun WidgetConfigureScreen(
 
     fun push() = ClockWidgetRenderer.refresh(context, appWidgetId)
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = screenTitle,
@@ -129,10 +129,10 @@ private fun WidgetConfigureScreen(
             )
         }
     ) {
-        title("Appearance")
-        section {
+        Title("Appearance")
+        Section {
             if (isAnalog) {
-                dropdownItem(
+                DropdownItem(
                     label = "Dial shape",
                     options = WidgetPrefs.DialShape.labels,
                     selected = dialShape.label,
@@ -142,7 +142,7 @@ private fun WidgetConfigureScreen(
                         push()
                     }
                 )
-                switchItem(
+                SwitchItem(
                     title = "Show second hand",
                     checked = showSecondHand,
                     onCheckedChange = {
@@ -152,7 +152,7 @@ private fun WidgetConfigureScreen(
                     }
                 )
             } else {
-                dropdownItem(
+                DropdownItem(
                     label = "Background shape",
                     options = WidgetPrefs.BackgroundShape.labels,
                     selected = backgroundShape.label,
@@ -162,7 +162,7 @@ private fun WidgetConfigureScreen(
                         push()
                     }
                 )
-                dropdownItem(
+                DropdownItem(
                     label = "Clock design",
                     options = WidgetPrefs.ClockLayout.labels,
                     selected = clockLayout.label,
@@ -175,7 +175,7 @@ private fun WidgetConfigureScreen(
                 val isSplitClock = clockLayout == WidgetPrefs.ClockLayout.SPLIT_12 ||
                     clockLayout == WidgetPrefs.ClockLayout.SPLIT_24
                 if (isSplitClock) {
-                    switchItem(
+                    SwitchItem(
                         title = "Automatic width",
                         description = "Fit the font width when the widget is resized",
                         checked = automaticWidth,
@@ -187,7 +187,7 @@ private fun WidgetConfigureScreen(
                     )
                 }
                 if (!isSplitClock || !automaticWidth) {
-                    switchItem(
+                    SwitchItem(
                         title = "Wide text",
                         checked = wideText,
                         onCheckedChange = {
@@ -200,9 +200,9 @@ private fun WidgetConfigureScreen(
             }
         }
 
-        title("Date")
-        section {
-            switchItem(
+        Title("Date")
+        Section {
+            SwitchItem(
                 title = "Show date",
                 checked = showDate,
                 onCheckedChange = {
@@ -212,7 +212,7 @@ private fun WidgetConfigureScreen(
                 }
             )
             if (showDate) {
-                dropdownItem(
+                DropdownItem(
                     label = "Date format",
                     options = WidgetPrefs.DateFormats.map { it.first },
                     selected = WidgetPrefs.DateFormats
@@ -232,9 +232,9 @@ private fun WidgetConfigureScreen(
         }
 
         if (!isAnalog) {
-            title("Next Alarm")
-            section {
-                switchItem(
+            Title("Next Alarm")
+            Section {
+                SwitchItem(
                     title = "Show next alarm",
                     checked = showNextAlarm,
                     onCheckedChange = {
@@ -246,6 +246,6 @@ private fun WidgetConfigureScreen(
             }
         }
 
-        item { Spacer(Modifier.height(100.dp)) }
+        Item { Spacer(Modifier.height(100.dp)) }
     }
 }

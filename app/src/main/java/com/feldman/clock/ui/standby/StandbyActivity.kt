@@ -21,7 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.feldman.clock.core.analytics.Events
 import com.feldman.clock.ui.standby.screensavers.ClockStandby
-import com.feldman.motion.AppTheme
+import com.feldman.motion.MotionTheme
 import com.feldman.clock.ui.standby.util.color.toComposeColor
 import com.feldman.clock.settings.SettingsDAO
 import com.feldman.clock.app.ClockApplication
@@ -96,7 +96,7 @@ class StandbyActivity : AppCompatActivity() {
         val clockColor = SettingsDAO.getStandbyClockColorPicker(prefs).toComposeColor()
 
         setContent {
-            AppTheme(baseColor = clockColor) {
+            MotionTheme(baseColor = clockColor) {
                 ClockStandby(
                     onDismiss = { finish() },
                     isInteractive = true

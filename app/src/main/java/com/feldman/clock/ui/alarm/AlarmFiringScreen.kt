@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import com.feldman.motion.MotionButton
+import com.feldman.motion.MotionButtonDefaults
 import com.feldman.motion.MotionButtonState
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
@@ -28,7 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.feldman.motion.MotionTheme
-import com.feldman.motion.feldmanFont
+import com.feldman.motion.MotionFonts
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -67,7 +68,7 @@ fun AlarmFiringScreen(
         Text(
             text = alarmLabel.ifEmpty { "Alarm" },
             style = typography.displaySmall,
-            fontFamily = feldmanFont(weight = 700, round = 200f),
+            fontFamily = MotionFonts.feldman(weight = 700, round = 200f),
             color = colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
@@ -79,13 +80,13 @@ fun AlarmFiringScreen(
             Text(
                 text = timeFormat.format(currentTime.time),
                 style = typography.displayLarge.copy(fontSize = 112.sp),
-                fontFamily = feldmanFont(weight = 700, round = 200f),
+                fontFamily = MotionFonts.feldman(weight = 700, round = 200f),
                 color = colorScheme.onBackground
             )
             Text(
                 text = amPmFormat.format(currentTime.time),
                 style = typography.headlineMedium,
-                fontFamily = feldmanFont(weight = 600, round = 200f),
+                fontFamily = MotionFonts.feldman(weight = 600, round = 200f),
                 color = colorScheme.onBackground,
                 modifier = Modifier.padding(bottom = 16.dp, start = 8.dp)
             )
@@ -101,37 +102,33 @@ fun AlarmFiringScreen(
             MotionButton(
                 onClick = onSnooze,
                 modifier = Modifier.weight(1f),
-                height = 72.dp,
+                sizes = MotionButtonDefaults.sizes(height = 72.dp, fontSize = 18.sp),
                 text = "Snooze",
-                fontSize = 18.sp,
-                defaultState = MotionButtonState(
+                states = MotionButtonDefaults.states(default = MotionButtonState(
                     backgroundColor = colorScheme.primary,
                     contentColor = colorScheme.onPrimary,
-                    cornerRadius = 50f
-                ),
-                defaultPressedState = MotionButtonState(
+                    cornerPercent = 50f
+                ), defaultPressed = MotionButtonState(
                     backgroundColor = colorScheme.primary,
                     contentColor = colorScheme.onPrimary,
-                    cornerRadius = 30f
-                )
+                    cornerPercent = 30f
+                )),
             )
             Spacer(Modifier.width(8.dp))
             MotionButton(
                 onClick = onDismiss,
                 modifier = Modifier.weight(1f),
-                height = 72.dp,
+                sizes = MotionButtonDefaults.sizes(height = 72.dp, fontSize = 18.sp),
                 text = "Stop",
-                fontSize = 18.sp,
-                defaultState = MotionButtonState(
+                states = MotionButtonDefaults.states(default = MotionButtonState(
                     backgroundColor = colorScheme.secondaryContainer,
                     contentColor = colorScheme.onSecondaryContainer,
-                    cornerRadius = 50f
-                ),
-                defaultPressedState = MotionButtonState(
+                    cornerPercent = 50f
+                ), defaultPressed = MotionButtonState(
                     backgroundColor = colorScheme.secondaryContainer,
                     contentColor = colorScheme.onSecondaryContainer,
-                    cornerRadius = 30f
-                )
+                    cornerPercent = 30f
+                )),
             )
         }
         

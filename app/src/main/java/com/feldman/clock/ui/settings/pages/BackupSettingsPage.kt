@@ -26,7 +26,7 @@ import com.feldman.clock.core.storage.ClockBackup
 import com.feldman.clock.ui.settings.SettingsCategoryColor
 import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,7 +71,7 @@ fun BackupSettingsPage(
         ActivityResultContracts.OpenDocument()
     ) { uri -> pendingRestore = uri }
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = "Backup & Restore",
@@ -80,15 +80,15 @@ fun BackupSettingsPage(
             )
         }
     ) {
-        title("Backup")
-        section {
-            pageItem(
+        Title("Backup")
+        Section {
+            PageItem(
                 title = "Export to file",
                 description = "Save alarms, timers, cities and settings as a file you keep",
                 icon = painterResource(R.drawable.ic_save),
                 onClick = { exportLauncher.launch(ClockBackup.suggestedFileName()) }
             )
-            pageItem(
+            PageItem(
                 title = "Restore from file",
                 description = "Replaces everything currently in Clock",
                 icon = painterResource(R.drawable.ic_restore),
@@ -96,7 +96,7 @@ fun BackupSettingsPage(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(100.dp)) }
+        Item { Spacer(modifier = Modifier.height(100.dp)) }
     }
 
     pendingRestore?.let { uri ->

@@ -14,8 +14,11 @@ import androidx.compose.ui.unit.dp
 import com.feldman.clock.ui.settings.SettingsCategoryColor
 import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.settings.navigation.SettingsDestination
+import com.feldman.motion.MotionIcons
+import com.feldman.motion.rememberMotionIconPainter
 import com.feldman.motion.MotionNavigator
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
+import com.feldman.motion.MotionSectionDefaults
 import com.feldman.clock.ui.theme.isDarkTheme
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -26,7 +29,7 @@ fun SettingsOverviewPage(
 ) {
     val isDark = isDarkTheme()
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = "Settings",
@@ -35,132 +38,161 @@ fun SettingsOverviewPage(
             )
         }
     ) {
-        title("Personalization")
-        section {
-            pageItem(
+        Title("Personalization")
+        Section {
+            PageItem(
                 title = "Appearance",
                 description = "Customize the app look",
                 icon = painterResource(R.drawable.ic_brightness_auto),
-                backgroundColor = SettingsCategoryColor.THEME.container(isDark),
-                iconColor = SettingsCategoryColor.THEME.content(isDark),
-                iconMorphShape = MaterialShapes.Cookie9Sided,
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.THEME.container(isDark),
+                    contentColor = SettingsCategoryColor.THEME.content(isDark),
+                    morphShape = MaterialShapes.Cookie9Sided,
+                ),
                 paneDestination = SettingsDestination.Appearance,
                 onClick = { onNavigate(SettingsDestination.Appearance) }
             )
         }
 
-        title("Clock Features")
-        section {
-            pageItem(
+        Title("Clock Features")
+        Section {
+            PageItem(
+                title = "Bedtime",
+                description = "Schedule and system Bedtime controls",
+                icon = rememberMotionIconPainter(MotionIcons.Outlined.Bedtime),
+                paneDestination = SettingsDestination.Bedtime,
+                onClick = { onNavigate(SettingsDestination.Bedtime) }
+            )
+            PageItem(
                 title = "Alarms",
                 description = "Alarm preferences",
                 icon = painterResource(R.drawable.ic_tab_alarm_static),
-                backgroundColor = SettingsCategoryColor.ALARM.container(isDark),
-                iconColor = SettingsCategoryColor.ALARM.content(isDark),
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.ALARM.container(isDark),
+                    contentColor = SettingsCategoryColor.ALARM.content(isDark),
+                ),
                 paneDestination = SettingsDestination.Alarms,
                 onClick = { onNavigate(SettingsDestination.Alarms) }
             )
-            pageItem(
+            PageItem(
                 title = "Timers",
                 description = "Timer preferences",
                 icon = painterResource(R.drawable.ic_tab_timer_static),
-                backgroundColor = SettingsCategoryColor.TIMER.container(isDark),
-                iconColor = SettingsCategoryColor.TIMER.content(isDark),
-                iconMorphShape = MaterialShapes.Diamond,
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.TIMER.container(isDark),
+                    contentColor = SettingsCategoryColor.TIMER.content(isDark),
+                    morphShape = MaterialShapes.Diamond,
+                ),
                 paneDestination = SettingsDestination.Timers,
                 onClick = { onNavigate(SettingsDestination.Timers) }
             )
-            pageItem(
+            PageItem(
                 title = "Stopwatch",
                 description = "Stopwatch preferences",
                 icon = painterResource(R.drawable.ic_tab_stopwatch_static),
-                backgroundColor = SettingsCategoryColor.STOPWATCH.container(isDark),
-                iconColor = SettingsCategoryColor.STOPWATCH.content(isDark),
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.STOPWATCH.container(isDark),
+                    contentColor = SettingsCategoryColor.STOPWATCH.content(isDark),
+                ),
                 paneDestination = SettingsDestination.Stopwatch,
                 onClick = { onNavigate(SettingsDestination.Stopwatch) }
             )
-            pageItem(
+            PageItem(
                 title = "World Clock",
                 description = "City list and home time zone",
                 icon = painterResource(R.drawable.ic_clock),
-                backgroundColor = SettingsCategoryColor.WORD_CLOCK.container(isDark),
-                iconColor = SettingsCategoryColor.WORD_CLOCK.content(isDark),
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.WORD_CLOCK.container(isDark),
+                    contentColor = SettingsCategoryColor.WORD_CLOCK.content(isDark),
+                ),
                 paneDestination = SettingsDestination.WorldClock,
                 onClick = { onNavigate(SettingsDestination.WorldClock) }
             )
-            pageItem(
+            PageItem(
                 title = "Clock",
                 description = "Time and date format settings",
                 icon = painterResource(R.drawable.ic_tab_clock_static),
-                backgroundColor = SettingsCategoryColor.CLOCK.container(isDark),
-                iconColor = SettingsCategoryColor.CLOCK.content(isDark),
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.CLOCK.container(isDark),
+                    contentColor = SettingsCategoryColor.CLOCK.content(isDark),
+                ),
                 paneDestination = SettingsDestination.Clock,
                 onClick = { onNavigate(SettingsDestination.Clock) }
             )
         }
 
-        title("Home Screen")
-        section {
-            pageItem(
+        Title("Home Screen")
+        Section {
+            PageItem(
                 title = "Widgets",
                 description = "Customize your clock widgets",
                 icon = painterResource(R.drawable.ic_widget),
-                backgroundColor = SettingsCategoryColor.CLOCK.container(isDark),
-                iconColor = SettingsCategoryColor.CLOCK.content(isDark),
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.CLOCK.container(isDark),
+                    contentColor = SettingsCategoryColor.CLOCK.content(isDark),
+                ),
                 paneDestination = SettingsDestination.Widgets,
                 onClick = { onNavigate(SettingsDestination.Widgets) }
             )
         }
 
-        title("General")
-        section {
-            pageItem(
+        Title("General")
+        Section {
+            PageItem(
                 title = "Notifications",
                 description = "Manage notifications",
                 icon = painterResource(R.drawable.ic_notifications),
-                backgroundColor = SettingsCategoryColor.NOTIFICATIONS.container(isDark),
-                iconColor = SettingsCategoryColor.NOTIFICATIONS.content(isDark),
-                iconMorphShape = MaterialShapes.Ghostish,
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.NOTIFICATIONS.container(isDark),
+                    contentColor = SettingsCategoryColor.NOTIFICATIONS.content(isDark),
+                    morphShape = MaterialShapes.Ghostish,
+                ),
                 paneDestination = SettingsDestination.Notifications,
                 onClick = { onNavigate(SettingsDestination.Notifications) }
             )
-            pageItem(
+            PageItem(
                 title = "Backup & Restore",
                 description = "Export your alarms and settings to a file",
                 icon = painterResource(R.drawable.ic_save),
-                backgroundColor = SettingsCategoryColor.ABOUT.container(isDark),
-                iconColor = SettingsCategoryColor.ABOUT.content(isDark),
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.ABOUT.container(isDark),
+                    contentColor = SettingsCategoryColor.ABOUT.content(isDark),
+                ),
                 paneDestination = SettingsDestination.Backup,
                 onClick = { onNavigate(SettingsDestination.Backup) }
             )
         }
 
-        title("Standby")
-        section {
-            pageItem(
+        Title("Standby")
+        Section {
+            PageItem(
                 title = "Standby",
                 description = "Configure standby clock display",
                 icon = painterResource(R.drawable.ic_mobile_standby),
-                backgroundColor = SettingsCategoryColor.STANDBY.container(isDark),
-                iconColor = SettingsCategoryColor.STANDBY.content(isDark),
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.STANDBY.container(isDark),
+                    contentColor = SettingsCategoryColor.STANDBY.content(isDark),
+                ),
                 paneDestination = SettingsDestination.Standby,
                 onClick = { onNavigate(SettingsDestination.Standby) }
             )
         }
 
-        title("System")
-        section {
-            pageItem(
+        Title("System")
+        Section {
+            PageItem(
                 title = "About",
                 description = "App info, version, and more",
                 icon = painterResource(R.drawable.ic_info),
-                backgroundColor = SettingsCategoryColor.ABOUT.container(isDark),
-                iconColor = SettingsCategoryColor.ABOUT.content(isDark),
+                iconStyle = MotionSectionDefaults.iconStyle(
+                    containerColor = SettingsCategoryColor.ABOUT.container(isDark),
+                    contentColor = SettingsCategoryColor.ABOUT.content(isDark),
+                ),
                 paneDestination = SettingsDestination.About,
                 onClick = { onNavigate(SettingsDestination.About) }
             )
         }
-        item {
+        Item {
             Spacer(modifier = Modifier.height(100.dp))
         }
     }

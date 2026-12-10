@@ -22,7 +22,7 @@ import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.settings.rememberBooleanPreference
 import com.feldman.clock.ui.settings.rememberStringPreference
 import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,7 +60,7 @@ fun NotificationSettingsPage(
         else -> "30"
     }
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = "Notifications Settings",
@@ -69,21 +69,21 @@ fun NotificationSettingsPage(
             )
         }
     ) {
-        title("Alarms")
-        section {
-            switchItem(
+        Title("Alarms")
+        Section {
+            SwitchItem(
                 title = "Upcoming Alarm Notification",
                 description = "Notify before alarm fires",
                 checked = showUpcoming,
                 onCheckedChange = { showUpcoming = it }
             )
-            dropdownItem(
+            DropdownItem(
                 label = "Reminder Time",
                 options = listOf("15 minutes", "30 minutes", "1 hour", "2 hours"),
                 selected = formatReminderTime(reminderTime),
                 onSelected = { reminderTime = parseReminderTime(it) }
             )
-            switchItem(
+            SwitchItem(
                 title = "Missed Alarm Notification",
                 description = "Notify when alarm was missed",
                 checked = showMissed,
@@ -91,9 +91,9 @@ fun NotificationSettingsPage(
             )
         }
 
-        title("System")
-        section {
-            pageItem(
+        Title("System")
+        Section {
+            PageItem(
                 title = "System Notification Settings",
                 description = "Open Android notification channels",
                 icon = painterResource(R.drawable.ic_notifications),
@@ -106,6 +106,6 @@ fun NotificationSettingsPage(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(100.dp)) }
+        Item { Spacer(modifier = Modifier.height(100.dp)) }
     }
 }

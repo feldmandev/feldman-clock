@@ -61,7 +61,11 @@ androidComponents {
 
 configure<ApplicationExtension> {
     namespace = "com.feldman.clock"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.feldman.clock"
@@ -201,6 +205,7 @@ dependencies {
     implementation(libs.motion)
 
     // Instrumented tests
+    testImplementation("junit:junit:4.13.2")
     androidTestImplementation(libs.testing)
     androidTestImplementation(libs.androidx.core)
     androidTestImplementation(libs.androidx.junit)
