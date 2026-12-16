@@ -27,13 +27,13 @@ class SettingsFunctions(private val catalog: () -> SettingsCatalog) {
      * Reads settings.
      *
      * @param appFunctionContext The AppFunction execution context.
-     * @param keys Setting keys from describeSettings; empty means all.
+     * @param keys Setting keys from describeSettings; omit for all.
      * @return The current value of each requested setting.
      */
     @AppFunction(isDescribedByKDoc = true)
-    suspend fun getSettings(appFunctionContext: AppFunctionContext, keys: List<String>): List<SettingValue> {
+    suspend fun getSettings(appFunctionContext: AppFunctionContext, keys: List<String>? = null): List<SettingValue> {
         val settings = catalog()
-        val wanted = keys.map { it.trim() }.filter { it.isNotEmpty() }
+        val wanted = keys.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }
         return translateErrors {
             if (wanted.isEmpty()) {
                 settings.definitions.map { SettingValue(it.key, it.read()) }
