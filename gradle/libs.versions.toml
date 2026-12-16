@@ -3,6 +3,7 @@
 composeCompilerGradlePlugin = "2.4.21"
 gradle = "9.5.1"
 kotlinGradlePlugin = "2.4.21"
+ksp = "2.3.15"
 
 # Android Views and platform integration
 material = "1.14.0"
@@ -36,6 +37,9 @@ media3 = "1.11.1"
 hsvAlphaColorPickerAndroid = "3.1.0"
 motion = "beta65-floating-local"
 
+# Agent control (App Control spec)
+appfunctions = "1.0.0-alpha09"
+
 # Instrumented tests
 core = "1.7.0"
 junit = "1.3.0"
@@ -47,6 +51,7 @@ testing = "1.0.0"
 compose-compiler-gradle-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "composeCompilerGradlePlugin" }
 gradle = { module = "com.android.tools.build:gradle", version.ref = "gradle" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlinGradlePlugin" }
+ksp-gradle-plugin = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin", version.ref = "ksp" }
 
 # Android Views and platform integration
 androidx-preference = { module = "androidx.preference:preference", version.ref = "preference" }
@@ -87,6 +92,11 @@ androidx-media3-ui = { module = "androidx.media3:media3-ui", version.ref = "medi
 # UI components
 hsv-alpha-color-picker-android = { module = "com.github.martin-stone:hsv-alpha-color-picker-android", version.ref = "hsvAlphaColorPickerAndroid" }
 motion = { module = "io.github.feldmandev:motion", version.ref = "motion" }
+
+# Agent control (App Control spec)
+androidx-appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
+androidx-appfunctions-service = { module = "androidx.appfunctions:appfunctions-service", version.ref = "appfunctions" }
+androidx-appfunctions-compiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions" }
 
 # Instrumented tests
 androidx-core = { module = "androidx.test:core", version.ref = "core" }

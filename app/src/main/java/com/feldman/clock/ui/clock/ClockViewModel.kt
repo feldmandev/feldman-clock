@@ -4,6 +4,7 @@ import com.feldman.clock.R
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
@@ -44,7 +45,7 @@ class ClockViewModel(application: Application) : AndroidViewModel(application) {
     
     fun is24HourFormat(): Boolean = dataModel.is24HourFormat()
     fun getDateFormatPattern(): String = dataModel.dateFormat
-    private val prefs = application.getSharedPreferences("world_clock_prefs", Context.MODE_PRIVATE)
+    private val prefs = application.getSharedPreferences(WORLD_CLOCK_PREFS, Context.MODE_PRIVATE)
     private val gson = Gson()
     private val weatherService = WeatherService.create()
     private val weatherGeocodingService = WeatherGeocodingService.create()
@@ -61,10 +62,22 @@ class ClockViewModel(application: Application) : AndroidViewModel(application) {
     private val _cityWeather = MutableStateFlow<Map<String, Weather>>(emptyMap())
     val cityWeather: StateFlow<Map<String, Weather>> = _cityWeather.asStateFlow()
 
+    // Picks up cities added or removed outside this screen (App Control's world clock functions),
+    // so the list updates as if the user had edited it here. Held in a field: SharedPreferences only
+    // keeps a weak reference to its listeners.
+    private val citiesListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == CITIES_KEY) {
+            val before = _cities.value
+            loadCities()
+            if (_cities.value != before) refreshWeather()
+        }
+    }
+
     init {
         // Load saved cities from SharedPreferences
         loadCities()
         refreshWeather()
+        prefs.registerOnSharedPreferenceChangeListener(citiesListener)
 
         // Update time every second
         viewModelScope.launch {
@@ -76,16 +89,18 @@ class ClockViewModel(application: Application) : AndroidViewModel(application) {
     }
     
     private fun loadCities() {
-        val citiesJson = prefs.getString("cities", null)
+        val citiesJson = prefs.getString(CITIES_KEY, null)
         if (citiesJson != null) {
             val type = object : TypeToken<List<City>>() {}.type
             _cities.value = gson.fromJson(citiesJson, type) ?: emptyList()
+        } else {
+            _cities.value = emptyList()
         }
     }
     
     private fun saveCities() {
         val citiesJson = gson.toJson(_cities.value)
-        prefs.edit().putString("cities", citiesJson).apply()
+        prefs.edit().putString(CITIES_KEY, citiesJson).apply()
     }
 
     fun getCurrentTimeForCity(city: City): String {
@@ -166,6 +181,11 @@ class ClockViewModel(application: Application) : AndroidViewModel(application) {
         null
     }
     
+    override fun onCleared() {
+        prefs.unregisterOnSharedPreferenceChangeListener(citiesListener)
+        super.onCleared()
+    }
+
     /**
      * Get popular cities in the user's region/timezone
      */
@@ -290,6 +310,12 @@ class ClockViewModel(application: Application) : AndroidViewModel(application) {
             }
             .distinctBy { it.name } // Remove duplicate city names
             .sortedBy { it.name }
+    }
+
+    companion object {
+        /** SharedPreferences file and key holding the world clock list as Gson JSON. */
+        const val WORLD_CLOCK_PREFS = "world_clock_prefs"
+        const val CITIES_KEY = "cities"
     }
 }
 

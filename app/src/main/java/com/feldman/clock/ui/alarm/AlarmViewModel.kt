@@ -309,27 +309,8 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /**
-     * Fills [alarm] with the per-alarm settings a freshly created alarm should start from.
-     *
-     * Every value is seeded from the matching global setting, so whatever is configured in Alarm
-     * settings is what a new alarm starts with. The per-alarm rows in the editor then override it
-     * for that one alarm only.
-     */
-    private fun applyDefaultAlarmSettings(alarm: Alarm) {
-        val context = getApplication<Application>()
-        val prefs = ClockApplication.getDefaultSharedPreferences(context)
-        val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-
-        alarm.vibrate = SettingsDAO.areAlarmVibrationsEnabledByDefault(prefs)
-        alarm.flash = SettingsDAO.shouldTurnOnBackFlashForTriggeredAlarm(prefs)
-        alarm.deleteAfterUse = SettingsDAO.isOccasionalAlarmDeletedByDefault(prefs)
-        alarm.autoSilenceDuration = SettingsDAO.getAlarmTimeout(prefs)
-        alarm.snoozeDuration = SettingsDAO.getSnoozeLength(prefs)
-        alarm.missedAlarmRepeatLimit = SettingsDAO.getMissedAlarmRepeatLimit(prefs)
-        alarm.crescendoDuration = SettingsDAO.getAlarmVolumeCrescendoDuration(prefs)
-        alarm.alarmVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
-    }
+    private fun applyDefaultAlarmSettings(alarm: Alarm) =
+        applyDefaultAlarmSettings(getApplication(), alarm)
 
     fun getDefaultRingtoneUri(): Uri {
         return com.feldman.clock.core.data.DataModel.dataModel.alarmRingtoneUriFromSettings

@@ -6,6 +6,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("kotlin-parcelize")
+    id("com.google.devtools.ksp")
 }
 
 /**
@@ -155,6 +156,11 @@ configure<ApplicationExtension> {
     ndkVersion = "27.2.12479018"
 }
 
+// App Control: lets the AppFunctions compiler emit the app-wide function inventory and invoker.
+ksp {
+    arg("appfunctions:aggregateAppFunctions", "true")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
@@ -203,6 +209,11 @@ dependencies {
     // UI components
     implementation(libs.hsv.alpha.color.picker.android)
     implementation(libs.motion)
+
+    // Agent control through Android AppFunctions (see docs/APP_CONTROL.md)
+    implementation(libs.androidx.appfunctions)
+    implementation(libs.androidx.appfunctions.service)
+    ksp(libs.androidx.appfunctions.compiler)
 
     // Instrumented tests
     testImplementation("junit:junit:4.13.2")

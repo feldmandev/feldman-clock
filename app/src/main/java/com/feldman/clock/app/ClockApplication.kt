@@ -22,8 +22,14 @@ import com.feldman.clock.core.analytics.LogEventTracker
 import com.feldman.clock.core.util.NotificationUtils
 import java.io.File
 import androidx.core.net.toUri
+import androidx.appfunctions.service.AppFunctionConfiguration
+import com.feldman.clock.appcontrol.appControlConfiguration
 
-class ClockApplication : Application() {
+class ClockApplication : Application(), AppFunctionConfiguration.Provider {
+
+    /** Wires the App Control (AppFunctions) classes to the app's alarm, timer and settings stores. */
+    override val appFunctionConfiguration: AppFunctionConfiguration
+        get() = appControlConfiguration(this)
 
     override fun onCreate() {
         super.onCreate()

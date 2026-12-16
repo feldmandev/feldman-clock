@@ -9,6 +9,7 @@ buildscript {
         classpath(libs.gradle)
         classpath(libs.kotlin.gradle.plugin)
         classpath(libs.compose.compiler.gradle.plugin)
+        classpath(libs.ksp.gradle.plugin)
     }
 }
 
