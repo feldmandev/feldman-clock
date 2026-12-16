@@ -6,11 +6,11 @@ import androidx.appfunctions.AppFunctionElementNotFoundException
 import androidx.appfunctions.AppFunctionInvalidArgumentException
 import androidx.appfunctions.service.AppFunction
 import com.feldman.clock.app.ClockApplication
+import com.feldman.clock.appcontrol.settings.SharedPreferencesStore
 import com.feldman.clock.appcontrol.timers.TimerLength
 import com.feldman.clock.core.data.DataModel
 import com.feldman.clock.core.data.Stopwatch
 import com.feldman.clock.core.data.Timer
-import com.feldman.clock.settings.SettingsDAO
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Duration
@@ -60,7 +60,11 @@ class TimerFunctions(context: Context) {
                 ?: model.addTimer(
                     length,
                     text,
-                    SettingsDAO.getDefaultTimeToAddToTimer(ClockApplication.getDefaultSharedPreferences(context)).toString(),
+                    // The Timers settings page stores this as a numeric string, which
+                    // SettingsDAO.getDefaultTimeToAddToTimer's getInt would throw on.
+                    SharedPreferencesStore(ClockApplication.getDefaultSharedPreferences(context))
+                        .getInt("key_timer_add_time_button_value", 60)
+                        .toString(),
                     false,
                 )
             model.startTimer(timer)
