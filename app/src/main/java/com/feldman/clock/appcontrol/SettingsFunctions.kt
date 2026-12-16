@@ -3,6 +3,7 @@ package com.feldman.clock.appcontrol
 import androidx.appfunctions.AppFunctionContext
 import androidx.appfunctions.AppFunctionElementNotFoundException
 import androidx.appfunctions.AppFunctionInvalidArgumentException
+import androidx.appfunctions.AppFunctionNotSupportedException
 import androidx.appfunctions.service.AppFunction
 import com.feldman.clock.appcontrol.settings.InvalidSettingValueException
 import com.feldman.clock.appcontrol.settings.SettingDefinition
@@ -75,4 +76,7 @@ internal inline fun <T> translateErrors(block: () -> T): T = try {
     throw AppFunctionInvalidArgumentException(e.message ?: "Invalid value")
 } catch (e: IllegalArgumentException) {
     throw AppFunctionInvalidArgumentException(e.message ?: "Invalid argument")
+} catch (e: IllegalStateException) {
+    // A precondition the app's own page would also refuse, e.g. Bedtime without DND access.
+    throw AppFunctionNotSupportedException(e.message ?: "Not possible right now")
 }

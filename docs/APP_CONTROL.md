@@ -22,7 +22,8 @@ Debug builds use the package `com.feldman.clock.debug`.
   - alarms: ClockProvider plus `AlarmStateManager`, which schedules with AlarmManager;
   - timers and the stopwatch: `DataModel`;
   - world clocks: `world_clock_prefs`;
-  - settings: the default SharedPreferences and Motion's theme DataStore;
+  - settings: the default SharedPreferences, Motion's theme DataStore, and `BedtimeController`
+    for Bedtime;
   - widgets: `WidgetPrefs` plus `ClockWidgetRenderer.refresh`.
 
 ## Functions
@@ -60,13 +61,14 @@ Debug builds use the package `com.feldman.clock.debug`.
 
 | Group | Keys |
 |---|---|
-| Appearance | `appearance.themeMode`, `appearance.themeColor`, `appearance.vibrantPalette`, `appearance.expressiveDesign`, `appearance.motion` |
+| Appearance | `appearance.themeMode`, `appearance.themeColor`, `appearance.expressiveDesign`, `appearance.motion` |
 | Clock | `clock.timeFormat`, `clock.dateFormat`, `clock.showSeconds` |
 | World clock | `worldClock.sortCities`, `worldClock.automaticHomeClock` |
 | Alarms | `alarm.flashlight`, `alarm.autoOpenFiringScreen`, `alarm.defaultSnooze`, `alarm.defaultSilenceAfter`, `alarm.defaultVolumeRamp`, `alarm.perAlarm.snoozeAndSilence`, `alarm.perAlarm.volumeRamp`, `alarm.perAlarm.volume`, `alarm.flipAction`, `alarm.shakeAction`, `alarm.defaultSound` |
 | Notifications | `notifications.upcomingAlarm`, `notifications.reminderMinutes`, `notifications.missedAlarm` |
 | Timers | `timer.sound`, `timer.vibrate`, `timer.silenceAfter`, `timer.volumeRamp`, `timer.flipToStop`, `timer.shakeToStop`, `timer.addTimeButton` |
 | Stopwatch | `stopwatch.volumeButtons` |
+| Bedtime | `bedtime.enabled`, `bedtime.start`, `bedtime.wakeUp`, `bedtime.days`, `bedtime.doNotDisturb`, `bedtime.grayscale`, `bedtime.dimWallpaper`, `bedtime.darkTheme`, `bedtime.turnOffAlwaysOnDisplay` |
 | Standby | `standby.clockStyle`, `standby.layout`, `standby.showSeconds`, `standby.showDate`, `standby.showNextAlarm`, `standby.rotation`, `standby.dynamicColor`, `standby.clockColor`, `standby.vibrantColors`, `standby.hourColor`, `standby.minuteColor`, `standby.dateFormat`, `standby.dateColor`, `standby.dateSize`, `standby.dateSpacing`, `standby.nextAlarmColor`, `standby.scale`, `standby.timeSpacing`, `standby.strokeWeight`, `standby.automaticWidth`, `standby.width`, `standby.roundness` |
 
 Durations are enums of ISO-8601 values such as `PT5M`. They also include special values:
@@ -74,6 +76,14 @@ Durations are enums of ISO-8601 values such as `PT5M`. They also include special
 - `off` for no snooze or no ramp;
 - `endOfRingtone`;
 - `never`.
+
+Bedtime settings apply through `BedtimeController`, as the Bedtime page does. They fail with a
+not-supported error naming the missing precondition when one is absent:
+
+- Do Not Disturb access;
+- exact alarms;
+- Feldman System Integration;
+- Android 15 or later.
 
 Clock widget option keys:
 

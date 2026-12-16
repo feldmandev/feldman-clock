@@ -15,7 +15,8 @@ class SettingsCatalogTest {
 
     private val prefs = FakePreferenceStore()
     private val theme = FakeThemeStore(colorCount = 5)
-    private val catalog = SettingsCatalog(prefs, theme)
+    private val bedtime = FakeBedtimeStore()
+    private val catalog = SettingsCatalog(prefs, theme, bedtime)
 
     @Test fun keysAreUniqueStableAndDotted() {
         val keys = catalog.keys
@@ -134,6 +135,28 @@ class SettingsCatalogTest {
         }
         assertEquals("45", catalog.set("notifications.reminderMinutes", "45"))
         assertEquals("45", prefs.values["key_alarm_notification_reminder_time"])
+    }
+
+    @Test fun bedtimeSettingsGoThroughTheBedtimeConfig() = runBlocking<Unit> {
+        assertEquals("22:00", catalog.get("bedtime.start"))
+        assertEquals("07:00", catalog.get("bedtime.wakeUp"))
+        assertEquals("mon,tue,wed,thu,fri,sat,sun", catalog.get("bedtime.days"))
+        assertEquals("23:30", catalog.set("bedtime.start", "23:30"))
+        assertEquals(23 * 60 + 30, bedtime.current.startMinute)
+        assertEquals("mon,tue,wed,thu,sun", catalog.set("bedtime.days", "sun, mon,tue,wed,thu"))
+        assertEquals(0b1001111, bedtime.current.days)
+        assertEquals("false", catalog.set("bedtime.grayscale", "false"))
+        assertFalse(bedtime.current.grayscale)
+    }
+
+    @Test fun bedtimeRejectsWhatItsPageRejects() = runBlocking<Unit> {
+        // Same start and wake-up time.
+        assertThrows(InvalidSettingValueException::class.java) { runBlocking { catalog.set("bedtime.wakeUp", "22:00") } }
+        assertThrows(InvalidSettingValueException::class.java) { runBlocking { catalog.set("bedtime.days", "") } }
+        bedtime.failure = "Allow Clock to manage Do Not Disturb first"
+        val error = assertThrows(IllegalStateException::class.java) { runBlocking { catalog.set("bedtime.enabled", "true") } }
+        assertEquals("Allow Clock to manage Do Not Disturb first", error.message)
+        assertFalse(bedtime.current.enabled)
     }
 
     @Test fun unknownKeysListTheValidOnes() {

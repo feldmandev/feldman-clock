@@ -1,5 +1,8 @@
 package com.feldman.clock.appcontrol.settings
 
+import com.feldman.clock.appcontrol.alarms.AlarmMapping
+import com.feldman.clock.bedtime.BedtimeConfig
+
 /**
  * One user setting as App Control exposes it.
  *
@@ -44,12 +47,22 @@ interface ThemeStore {
     suspend fun setThemeColor(index: Int)
     suspend fun dynamicColor(): Boolean
     suspend fun setDynamicColor(enabled: Boolean)
-    suspend fun vibrantPalette(): Boolean
-    suspend fun setVibrantPalette(enabled: Boolean)
     suspend fun motionLevel(): Int
     suspend fun setMotionLevel(id: Int)
     suspend fun expressiveDesign(): Boolean
     suspend fun setExpressiveDesign(enabled: Boolean)
+}
+
+/** Bedtime's schedule and effects; backed by `BedtimeController` on a device. */
+interface BedtimeStore {
+    suspend fun config(): BedtimeConfig
+
+    /**
+     * Applies [config] the way the Bedtime page does. Throws [IllegalStateException] with the
+     * page's message when a precondition is missing (Do Not Disturb access, exact alarms, the
+     * Feldman System Integration companion, or Android 15).
+     */
+    suspend fun update(config: BedtimeConfig)
 }
 
 /**
@@ -62,6 +75,7 @@ interface ThemeStore {
 class SettingsCatalog(
     private val prefs: PreferenceStore,
     private val theme: ThemeStore,
+    private val bedtime: BedtimeStore,
 ) {
 
     val definitions: List<SettingDefinition> = buildList {
@@ -73,6 +87,7 @@ class SettingsCatalog(
         addAll(timers())
         addAll(stopwatch())
         addAll(standby())
+        addAll(bedtime())
     }
 
     private val byKey = definitions.associateBy { it.key }
@@ -123,14 +138,6 @@ class SettingsCatalog(
                     theme.setDynamicColor(false)
                 }
             },
-        ),
-        SettingDefinition(
-            key = "appearance.vibrantPalette",
-            title = "Vibrant palette",
-            description = "Use higher saturation tones; applies when Theme color is not dynamic",
-            type = SettingCodec.BOOLEAN,
-            read = { theme.vibrantPalette().toString() },
-            write = { theme.setVibrantPalette(it.toBoolean()) },
         ),
         SettingDefinition(
             key = "appearance.expressiveDesign",
@@ -543,6 +550,75 @@ class SettingsCatalog(
             190,
         ),
         intPref("standby.roundness", "Roundness", "Percent", "key_standby_clock_roundness_percent", 100, 0, 200),
+    )
+
+    // ───────────────────────────── Bedtime ─────────────────────────────
+
+    private fun bedtime() = listOf(
+        bedtimeBool("bedtime.enabled", "Own Bedtime", "Let Clock control the Bedtime schedule and system effects; needs Do Not Disturb access and Feldman System Integration", { enabled }) { copy(enabled = it) },
+        bedtimeTime("bedtime.start", "Start", "When Bedtime begins", { startMinute }) { copy(startMinute = it) },
+        bedtimeTime("bedtime.wakeUp", "Wake up", "When Bedtime ends", { endMinute }) { copy(endMinute = it) },
+        SettingDefinition(
+            key = "bedtime.days",
+            title = "Days",
+            description = "Comma-separated evenings Bedtime starts on: mon, tue, wed, thu, fri, sat, sun, or weekdays, weekends, everyday",
+            type = SettingCodec.STRING,
+            validate = { value ->
+                val bits = AlarmMapping.daysToBits(value.split(','))
+                if (bits == 0) throw InvalidSettingValueException("Bedtime needs at least one day.")
+                AlarmMapping.bitsToDays(bits).joinToString(",")
+            },
+            read = { AlarmMapping.bitsToDays(bedtime.config().days).joinToString(",") },
+            write = { value -> updateBedtime { copy(days = AlarmMapping.daysToBits(value.split(','))) } },
+        ),
+        bedtimeBool("bedtime.doNotDisturb", "Do Not Disturb", "Alarms remain allowed", { dnd }) { copy(dnd = it) },
+        bedtimeBool("bedtime.grayscale", "Grayscale", "", { grayscale }) { copy(grayscale = it) },
+        bedtimeBool("bedtime.dimWallpaper", "Dim wallpaper", "", { dimWallpaper }) { copy(dimWallpaper = it) },
+        bedtimeBool("bedtime.darkTheme", "Dark theme", "", { darkTheme }) { copy(darkTheme = it) },
+        bedtimeBool("bedtime.turnOffAlwaysOnDisplay", "Turn off always-on display", "", { suppressAod }) { copy(suppressAod = it) },
+    )
+
+    private suspend fun updateBedtime(change: BedtimeConfig.() -> BedtimeConfig) {
+        val next = bedtime.config().change()
+        try {
+            next.schedule() // Same validation as the page: different times, at least one day.
+        } catch (e: IllegalArgumentException) {
+            throw InvalidSettingValueException(e.message ?: "Invalid Bedtime schedule.")
+        }
+        bedtime.update(next)
+    }
+
+    private fun bedtimeBool(
+        key: String,
+        title: String,
+        description: String,
+        load: BedtimeConfig.() -> Boolean,
+        change: BedtimeConfig.(Boolean) -> BedtimeConfig,
+    ) = SettingDefinition(
+        key = key,
+        title = title,
+        description = description,
+        type = SettingCodec.BOOLEAN,
+        read = { bedtime.config().load().toString() },
+        write = { value -> updateBedtime { change(value.toBoolean()) } },
+    )
+
+    private fun bedtimeTime(
+        key: String,
+        title: String,
+        description: String,
+        load: BedtimeConfig.() -> Int,
+        change: BedtimeConfig.(Int) -> BedtimeConfig,
+    ) = SettingDefinition(
+        key = key,
+        title = title,
+        description = description,
+        type = SettingCodec.TIME,
+        read = { bedtime.config().load().let { SettingCodec.formatTime(it / 60, it % 60) } },
+        write = { value ->
+            val (hour, minute) = SettingCodec.parseTime(value)!!
+            updateBedtime { change(hour * 60 + minute) }
+        },
     )
 
     // ───────────────────────────── Builders ─────────────────────────────
