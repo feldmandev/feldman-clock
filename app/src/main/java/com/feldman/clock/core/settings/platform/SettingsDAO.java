@@ -471,7 +471,7 @@ public final class SettingsDAO {
      * @return the duration for which a timer can ring before expiring and being reset.
      */
     public static int getTimerAutoSilenceDuration(SharedPreferences prefs) {
-        return prefs.getInt(KEY_TIMER_AUTO_SILENCE_DURATION, DEFAULT_TIMER_AUTO_SILENCE_DURATION);
+        return readInt(prefs, KEY_TIMER_AUTO_SILENCE_DURATION, DEFAULT_TIMER_AUTO_SILENCE_DURATION);
     }
 
     /**
@@ -518,7 +518,7 @@ public final class SettingsDAO {
      * @return the default duration in seconds to add to timer when the "Add Minute" button is clicked.
      */
     public static int getDefaultTimeToAddToTimer(SharedPreferences prefs) {
-        return prefs.getInt(KEY_TIMER_ADD_TIME_BUTTON_VALUE, DEFAULT_TIMER_ADD_TIME_BUTTON_VALUE);
+        return readInt(prefs, KEY_TIMER_ADD_TIME_BUTTON_VALUE, DEFAULT_TIMER_ADD_TIME_BUTTON_VALUE);
     }
 
     /**
@@ -574,7 +574,7 @@ public final class SettingsDAO {
      * {@code 0} implies no crescendo should be applied.
      */
     public static int getAlarmVolumeCrescendoDuration(SharedPreferences prefs) {
-        return prefs.getInt(KEY_ALARM_VOLUME_CRESCENDO_DURATION, DEFAULT_VOLUME_CRESCENDO_DURATION);
+        return readInt(prefs, KEY_ALARM_VOLUME_CRESCENDO_DURATION, DEFAULT_VOLUME_CRESCENDO_DURATION);
     }
 
     /**
@@ -609,7 +609,7 @@ public final class SettingsDAO {
      */
     public static int getBluetoothVolumeValue(SharedPreferences prefs) {
         // Default value must match the one in res/xml/settings_alarm.xml
-        return prefs.getInt(KEY_BLUETOOTH_VOLUME, DEFAULT_BLUETOOTH_VOLUME);
+        return readInt(prefs, KEY_BLUETOOTH_VOLUME, DEFAULT_BLUETOOTH_VOLUME);
     }
 
     /**
@@ -617,7 +617,7 @@ public final class SettingsDAO {
      * {@code 0} implies no crescendo should be applied.
      */
     public static int getTimerVolumeCrescendoDuration(SharedPreferences prefs) {
-        return prefs.getInt(KEY_TIMER_VOLUME_CRESCENDO_DURATION, DEFAULT_VOLUME_CRESCENDO_DURATION);
+        return readInt(prefs, KEY_TIMER_VOLUME_CRESCENDO_DURATION, DEFAULT_VOLUME_CRESCENDO_DURATION);
     }
 
     /**
@@ -713,14 +713,14 @@ public final class SettingsDAO {
      * @return the number of minutes an alarm may ring before it has timed out
      */
     public static int getAlarmTimeout(SharedPreferences prefs) {
-        return prefs.getInt(KEY_AUTO_SILENCE_DURATION, DEFAULT_AUTO_SILENCE_DURATION);
+        return readInt(prefs, KEY_AUTO_SILENCE_DURATION, DEFAULT_AUTO_SILENCE_DURATION);
     }
 
     /**
      * @return the number of minutes an alarm will remain snoozed before it rings again
      */
     public static int getSnoozeLength(SharedPreferences prefs) {
-        return prefs.getInt(KEY_ALARM_SNOOZE_DURATION, DEFAULT_ALARM_SNOOZE_DURATION);
+        return readInt(prefs, KEY_ALARM_SNOOZE_DURATION, DEFAULT_ALARM_SNOOZE_DURATION);
     }
 
     /**
@@ -836,7 +836,7 @@ public final class SettingsDAO {
      * @return the vibration start delay applied to alarms.
      */
     public static int getVibrationStartDelay(SharedPreferences prefs) {
-        return prefs.getInt(KEY_VIBRATION_START_DELAY, DEFAULT_VIBRATION_START_DELAY);
+        return readInt(prefs, KEY_VIBRATION_START_DELAY, DEFAULT_VIBRATION_START_DELAY);
     }
 
     /**
@@ -1069,5 +1069,28 @@ public final class SettingsDAO {
         public int compareTo(@NonNull TimeZoneDescriptor other) {
             return mOffset - other.mOffset;
         }
+    }
+
+    /**
+     * Reads an int setting whether it was stored as an int or, as the Compose settings pages
+     * and App Control do, as a numeric string. A plain getInt throws ClassCastException on
+     * the string form.
+     */
+    private static int readInt(SharedPreferences prefs, String key, int defaultValue) {
+        final Object value = prefs.getAll().get(key);
+        if (value instanceof Integer) {
+            return (Integer) value;
+        }
+        if (value instanceof Long) {
+            return (int) (long) (Long) value;
+        }
+        if (value instanceof String) {
+            try {
+                return Integer.parseInt(((String) value).trim());
+            } catch (NumberFormatException ignored) {
+                return defaultValue;
+            }
+        }
+        return defaultValue;
     }
 }
