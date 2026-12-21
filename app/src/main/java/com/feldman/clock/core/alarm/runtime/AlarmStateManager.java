@@ -27,6 +27,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.UserManager;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.text.format.DateFormat;
 import android.util.Log;
@@ -50,6 +51,7 @@ import com.feldman.clock.core.util.FileLog;
 import com.feldman.clock.core.util.RingtoneUtils;
 import com.feldman.clock.core.util.Utils;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
@@ -864,6 +866,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
             int rearmed = 0;
             int disarmed = 0;
             int cleared = 0;
+            final List<Long> overdue = new ArrayList<>();
             for (AlarmInstance instance : AlarmInstance.getInstances(cr, null)) {
                 final int state = instance.mAlarmState;
                 if (state == AlarmInstance.DISMISSED_STATE || state == AlarmInstance.MISSED_STATE
@@ -881,7 +884,13 @@ public final class AlarmStateManager extends BroadcastReceiver {
                     continue;
                 }
                 if (!now.before(instance.getAlarmTime())) {
-                    // Already due or overdue; registerInstance decides whether to fire or miss it.
+                    // Already due or overdue. A pre-ring instance well past its time never fired:
+                    // its timers were lost (for example to a crash mid-transition), and because a
+                    // repeating alarm only gets its next instance once this one resolves, the
+                    // alarm stays dead on every later day too. Hand it back to the state machine.
+                    if (isStrandedOverdue(instance, now)) {
+                        overdue.add(instance.mId);
+                    }
                     continue;
                 }
 
@@ -919,11 +928,67 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 rearmed++;
             }
             FileLog.i("AlarmStateManager", "Re-arm sweep: armed " + rearmed + ", disarmed "
-                    + disarmed + " (parent off), cleared " + cleared + " stale timer(s)");
+                    + disarmed + " (parent off), cleared " + cleared + " stale timer(s), "
+                    + overdue.size() + " stranded overdue");
             updateNextAlarm(context);
+            if (!overdue.isEmpty()) {
+                // The state machine shows toasts and notifications, so run it where every other
+                // transition runs: on the main thread.
+                final Context appContext = context.getApplicationContext();
+                new Handler(Looper.getMainLooper()).post(() -> resolveStrandedInstances(appContext, overdue));
+            }
         } catch (Exception e) {
             FileLog.e("AlarmStateManager", "Failed to re-arm pending instances", e);
         }
+    }
+
+    /**
+     * Minutes an unfired pre-ring instance must be overdue before the sweep treats it as
+     * stranded. Generous, so it can never race the fire broadcast that is waking the process.
+     */
+    private static final int STRANDED_OVERDUE_MINUTES = 5;
+
+    private static boolean isStrandedOverdue(AlarmInstance instance, Calendar now) {
+        final int state = instance.mAlarmState;
+        if (state != AlarmInstance.SILENT_STATE && state != AlarmInstance.NOTIFICATION_STATE) {
+            return false;
+        }
+        final Calendar threshold = instance.getAlarmTime();
+        threshold.add(Calendar.MINUTE, STRANDED_OVERDUE_MINUTES);
+        return now.after(threshold);
+    }
+
+    /**
+     * Resolves instances that should have rung but never did, so their alarms move on to the next
+     * occurrence. {@link #registerInstance} marks each one missed, or deletes it when it is past
+     * its missed time-to-live, and either way schedules the parent's next repeat.
+     */
+    private static void resolveStrandedInstances(Context context, List<Long> instanceIds) {
+        final ContentResolver cr = context.getContentResolver();
+        for (long id : instanceIds) {
+            try {
+                // Re-read: anything may have happened since the sweep looked.
+                final AlarmInstance instance = AlarmInstance.getInstance(cr, id);
+                if (instance == null || !isStrandedOverdue(instance, getCurrentTime())) {
+                    continue;
+                }
+                // Same rule as the rest of the sweep: never act on an instance whose parent is
+                // missing or switched off; that lifecycle belongs to fixAlarmInstances.
+                if (instance.mAlarmId == null) {
+                    continue;
+                }
+                final Alarm parent = Alarm.getAlarm(cr, instance.mAlarmId);
+                if (parent == null || !parent.enabled) {
+                    continue;
+                }
+                FileLog.i("AlarmStateManager", "Resolving stranded instance " + id + " of alarm "
+                        + instance.mAlarmId + ", due " + instance.getAlarmTime().getTime());
+                registerInstance(context, instance, false);
+            } catch (Exception e) {
+                FileLog.e("AlarmStateManager", "Failed to resolve stranded instance " + id, e);
+            }
+        }
+        updateNextAlarm(context);
     }
 
     /**

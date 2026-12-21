@@ -428,9 +428,12 @@ public class AlarmService extends Service {
             return;
         }
         try {
-            NotificationUtils.createChannel(this, NotificationUtils.FIRING_NOTIFICATION_CHANNEL_ID);
+            // A low-importance, silent channel: most transitions are bookkeeping that finishes in
+            // milliseconds, and should not flash a heads-up alarm notification at the user.
+            NotificationUtils.createChannel(this, NotificationUtils.ALARM_UPCOMING_NOTIFICATION_CHANNEL_ID);
             final Notification placeholder =
-                    new NotificationCompat.Builder(this, NotificationUtils.FIRING_NOTIFICATION_CHANNEL_ID)
+                    new NotificationCompat.Builder(this, NotificationUtils.ALARM_UPCOMING_NOTIFICATION_CHANNEL_ID)
+                            .setSilent(true)
                             .setSmallIcon(R.drawable.ic_tab_alarm_static)
                             .setContentTitle(getString(R.string.menu_alarm))
                             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -617,12 +620,27 @@ public class AlarmService extends Service {
      * @param context  application context
      * @param instance you are trying to stop
      */
+    /**
+     * Delivers a stop request. A ringing alarm keeps this service in the foreground, which also
+     * lets the app start services; when the system refuses the start because the app is in the
+     * background, no alarm is ringing and there is nothing to stop. Throwing there used to abort
+     * whatever state transition asked for the stop, including the one that schedules the next
+     * repeat of the alarm.
+     */
+    private static void startStopIntent(Context context, Intent intent) {
+        try {
+            context.startService(intent);
+        } catch (IllegalStateException e) {
+            FileLog.i("AlarmService", "No running alarm to stop (" + intent.getAction() + ")");
+        }
+    }
+
     public static void stopAlarm(Context context, AlarmInstance instance) {
         final Intent intent = AlarmInstance.createIntent(context, AlarmService.class, instance.mId)
                 .setAction(STOP_ALARM_ACTION);
 
         // We don't need a wake lock here, since we are trying to kill an alarm
-        context.startService(intent);
+        startStopIntent(context, intent);
     }
 
     /**
@@ -637,7 +655,7 @@ public class AlarmService extends Service {
         intent.setAction(STOP_ALARM_WITH_DOUBLE_VIBRATION_ACTION);
 
         // We don't need a wake lock here, since we are trying to kill an alarm
-        context.startService(intent);
+        startStopIntent(context, intent);
     }
 
     /**
@@ -652,7 +670,7 @@ public class AlarmService extends Service {
         intent.setAction(STOP_ALARM_WITH_SINGLE_VIBRATION_ACTION);
 
         // We don't need a wake lock here, since we are trying to kill an alarm
-        context.startService(intent);
+        startStopIntent(context, intent);
     }
 
     private void attachListeners() {
