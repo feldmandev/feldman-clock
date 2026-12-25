@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **App:** Clock (`com.feldman.clock`)
-**Last updated:** 7 August 2026
+**Last updated:** 25 December 2026
 
 Clock is an offline-first clock, alarm, timer and stopwatch app. It has **no accounts, no
 analytics, no advertising, no tracking SDKs and no crash-reporting SDK**. Nothing you do in
@@ -16,7 +16,7 @@ All of the following is stored only in the app's private storage and is never tr
 - Alarms, including titles, times, repeat schedules and chosen ringtones
 - Timers and stopwatch state, including lap times
 - Your saved world-clock cities
-- All settings, themes and widget configuration
+- All settings, themes, your Bedtime schedule and widget configuration
 
 This data is included in Android's system backup if you have backup enabled in your device
 settings. That backup goes to your own Google account under Google's terms — the developer
@@ -55,6 +55,20 @@ When you search for a city to add, the app downloads a public, static city/timez
 
 No other network requests are made. All traffic uses HTTPS; the app's network security
 configuration rejects plain-text connections outright.
+
+---
+
+## Other apps on your device
+
+- **Feldman apps:** Feldman Launcher can read your timers, and Feldman Home can read and change
+  your alarms. Only apps signed with the same key as Clock can use these interfaces. If you use
+  Bedtime, Clock also asks the Feldman System Integration app, when installed, to apply your
+  Bedtime display settings.
+- **Assistants:** Clock supports Android's App Functions. An assistant that Android has authorized
+  to use them can read and change your alarms, timers, stopwatch, world clocks, app settings and
+  clock widgets. What it does with that data is covered by its own privacy policy.
+
+None of this data reaches the developer.
 
 ---
 

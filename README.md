@@ -26,7 +26,7 @@ You can also build it yourself; see [Source and builds](#source-and-builds).
 - Dynamic color, light/dark/AMOLED themes, adjustable motion, and expressive card styling
 - Localized into 90+ languages
 
-No ads, no analytics, no accounts. See the [privacy policy](https://feldmandev.github.io/feldman-clock/privacy-policy.html).
+No ads, no analytics, no accounts. See the [privacy policy](https://clock.album.style/privacy).
 
 ### Companion apps
 
