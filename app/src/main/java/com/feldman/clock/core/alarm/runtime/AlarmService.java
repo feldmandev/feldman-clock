@@ -11,6 +11,7 @@ import com.feldman.clock.app.ClockApplication;
 import static com.feldman.clock.app.ClockApplication.getDefaultSharedPreferences;
 
 import android.annotation.SuppressLint;
+import android.app.Notification;
 import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
@@ -39,6 +40,9 @@ import com.feldman.clock.settings.SettingsDAO;
 import com.feldman.clock.core.analytics.Events;
 import com.feldman.clock.core.storage.provider.AlarmInstance;
 import com.feldman.clock.core.util.AlarmUtils;
+import com.feldman.clock.core.util.FileLog;
+import com.feldman.clock.core.util.NotificationUtils;
+import androidx.core.app.NotificationCompat;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -129,6 +133,9 @@ public class AlarmService extends Service {
     private Runnable mFlashRunnable;
 
     private AlarmInstance mCurrentAlarm = null;
+    // Whether we already hold foreground state, and therefore already have a notification
+    // posted under ALARM_FIRING_NOTIFICATION_ID that must not be overwritten.
+    private boolean mInForeground = false;
 
     private final BroadcastReceiver mActionsReceiver = new BroadcastReceiver() {
         @Override
@@ -324,9 +331,17 @@ public class AlarmService extends Service {
             return Service.START_NOT_STICKY;
         }
 
-        Log.v("AlarmService.onStartCommand() with %s", intent.toString());
-        com.feldman.clock.core.util.FileLog.i("AlarmService", "onStartCommand: " + intent);
-        
+        Log.v("AlarmService", "onStartCommand() with " + intent);
+        FileLog.i("AlarmService", "onStartCommand: " + intent);
+
+        // AlarmReceiver always starts us with startForegroundService(), which contractually
+        // requires startForeground() within a few seconds on pain of
+        // ForegroundServiceDidNotStartInTimeException killing the process. Only the firing path
+        // used to call it, so every ordinary state transition -- including the one that arms the
+        // next alarm -- ran on a timer it could be killed for. Claim foreground state up front;
+        // the firing path replaces this placeholder with the real alarm notification.
+        startForegroundPlaceholder();
+
 
         final long instanceId = AlarmInstance.getId(intent.getData());
         try {
@@ -394,12 +409,49 @@ public class AlarmService extends Service {
             stopSelf();
         }
 
-        return Service.START_NOT_STICKY;
+        // If the system kills us mid-ring, come back and re-deliver the intent rather than
+        // leaving the alarm silently stopped.
+        return Service.START_REDELIVER_INTENT;
+    }
+
+    /**
+     * Enters the foreground immediately so the startForegroundService() contract is satisfied on
+     * every code path, not just the firing one.
+     */
+    private void startForegroundPlaceholder() {
+        // Only ever needed to enter foreground state; once we are there the notification under
+        // this id belongs to whatever posted it. Re-posting would replace a ringing alarm's
+        // notification -- which carries the only Snooze and Dismiss buttons the user has -- with
+        // this actionless one, leaving an alarm that cannot be stopped. That happens easily: any
+        // second state-change broadcast arriving while an alarm rings re-enters onStartCommand.
+        if (mInForeground) {
+            return;
+        }
+        try {
+            // A low-importance, silent channel: most transitions are bookkeeping that finishes in
+            // milliseconds, and should not flash a heads-up alarm notification at the user.
+            NotificationUtils.createChannel(this, NotificationUtils.ALARM_UPCOMING_NOTIFICATION_CHANNEL_ID);
+            final Notification placeholder =
+                    new NotificationCompat.Builder(this, NotificationUtils.ALARM_UPCOMING_NOTIFICATION_CHANNEL_ID)
+                            .setSilent(true)
+                            .setSmallIcon(R.drawable.ic_tab_alarm_static)
+                            .setContentTitle(getString(R.string.menu_alarm))
+                            .setPriority(NotificationCompat.PRIORITY_LOW)
+                            .setCategory(NotificationCompat.CATEGORY_ALARM)
+                            .setOngoing(true)
+                            .build();
+            startForeground(AlarmNotifications.ALARM_FIRING_NOTIFICATION_ID, placeholder);
+            mInForeground = true;
+        } catch (Exception e) {
+            // Never let bookkeeping stop an alarm from ringing.
+            FileLog.e("AlarmService", "Failed to enter foreground", e);
+        }
     }
 
     @Override
     public void onDestroy() {
         Log.v("AlarmService", "AlarmService.onDestroy() called");
+        mInForeground = false;
         super.onDestroy();
         if (mCurrentAlarm != null) {
             stopCurrentAlarm();
@@ -568,12 +620,27 @@ public class AlarmService extends Service {
      * @param context  application context
      * @param instance you are trying to stop
      */
+    /**
+     * Delivers a stop request. A ringing alarm keeps this service in the foreground, which also
+     * lets the app start services; when the system refuses the start because the app is in the
+     * background, no alarm is ringing and there is nothing to stop. Throwing there used to abort
+     * whatever state transition asked for the stop, including the one that schedules the next
+     * repeat of the alarm.
+     */
+    private static void startStopIntent(Context context, Intent intent) {
+        try {
+            context.startService(intent);
+        } catch (IllegalStateException e) {
+            FileLog.i("AlarmService", "No running alarm to stop (" + intent.getAction() + ")");
+        }
+    }
+
     public static void stopAlarm(Context context, AlarmInstance instance) {
         final Intent intent = AlarmInstance.createIntent(context, AlarmService.class, instance.mId)
                 .setAction(STOP_ALARM_ACTION);
 
         // We don't need a wake lock here, since we are trying to kill an alarm
-        context.startService(intent);
+        startStopIntent(context, intent);
     }
 
     /**
@@ -588,7 +655,7 @@ public class AlarmService extends Service {
         intent.setAction(STOP_ALARM_WITH_DOUBLE_VIBRATION_ACTION);
 
         // We don't need a wake lock here, since we are trying to kill an alarm
-        context.startService(intent);
+        startStopIntent(context, intent);
     }
 
     /**
@@ -603,7 +670,7 @@ public class AlarmService extends Service {
         intent.setAction(STOP_ALARM_WITH_SINGLE_VIBRATION_ACTION);
 
         // We don't need a wake lock here, since we are trying to kill an alarm
-        context.startService(intent);
+        startStopIntent(context, intent);
     }
 
     private void attachListeners() {
