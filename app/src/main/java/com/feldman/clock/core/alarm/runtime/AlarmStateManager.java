@@ -835,6 +835,11 @@ public final class AlarmStateManager extends BroadcastReceiver {
         ContentResolver cr = context.getContentResolver();
         List<AlarmInstance> instances = AlarmInstance.getInstancesByAlarmId(cr, alarmId);
         for (AlarmInstance instance : instances) {
+            // Unregistering cancels the timers, including the one that silences the alarm, but does
+            // not stop the sound: turning off a ringing alarm would leave it ringing for good.
+            if (instance.mAlarmState == AlarmInstance.FIRED_STATE) {
+                AlarmService.stopAlarm(context, instance);
+            }
             unregisterInstance(context, instance);
             AlarmInstance.deleteInstance(context.getContentResolver(), instance.mId);
         }

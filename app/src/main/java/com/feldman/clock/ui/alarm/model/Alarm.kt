@@ -18,6 +18,7 @@ data class AlarmUi(
     val ringtoneUri: String? = null,
     val snoozingUntil: String? = null,
     val upcomingInstanceTime: Calendar? = null,
+    val ringing: Boolean = false,
     val pauseStartTime: Long = 0,
     val pauseEndTime: Long = 0,
     /** Pulse the camera flash while this alarm rings. */

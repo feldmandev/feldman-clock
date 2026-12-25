@@ -6,6 +6,8 @@ import com.feldman.clock.app.ClockApplication
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import com.feldman.clock.alarm.AlarmFiringActivity
 import com.feldman.clock.alarm.AlarmStateManager
 import android.database.ContentObserver
 import android.media.AudioManager
@@ -20,6 +22,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import com.feldman.clock.core.alarm.AlarmChallenge
 import com.feldman.clock.core.alarm.AlarmChallengePrefs
 import com.feldman.clock.core.storage.provider.Alarm
 import com.feldman.clock.core.storage.provider.ClockContract
@@ -106,7 +109,11 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
                         it.mAlarmState == ClockContract.InstancesColumns.NOTIFICATION_STATE
                     }.minByOrNull { it.alarmTime.timeInMillis }
                     
-                    alarm.toUi(snoozeStr, upcomingInstance?.alarmTime)
+                    alarm.toUi(
+                        snoozeStr,
+                        upcomingInstance?.alarmTime,
+                        ringing = alarmInstances.any { it.mAlarmState == ClockContract.InstancesColumns.FIRED_STATE }
+                    )
                 }
             }
         }
@@ -128,6 +135,29 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
             }
             // State changes belong on the main thread, where the alarm broadcasts are handled.
             if (upcoming != null) AlarmStateManager.setPreDismissState(getApplication(), upcoming)
+            loadAlarms()
+        }
+    }
+
+    /** Stops the alarm that is ringing now. One with a challenge opens its screen to be solved. */
+    fun dismissRinging(alarm: AlarmUi) {
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            val ringing = withContext(Dispatchers.IO) {
+                AlarmInstance.getInstancesByAlarmId(contentResolver, alarm.id)
+                    .firstOrNull { it.mAlarmState == ClockContract.InstancesColumns.FIRED_STATE }
+            }
+            if (ringing != null) {
+                if (AlarmChallengePrefs.get(app, alarm.id) == AlarmChallenge.NONE) {
+                    AlarmChallengePrefs.clearSnoozeCount(app, ringing.mId)
+                    AlarmStateManager.deleteInstanceAndUpdateParent(app, ringing)
+                } else {
+                    app.startActivity(
+                        AlarmInstance.createIntent(app, AlarmFiringActivity::class.java, ringing.mId)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }
             loadAlarms()
         }
     }
@@ -315,7 +345,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         return com.feldman.clock.core.data.DataModel.dataModel.is24HourFormat()
     }
 }
-internal fun Alarm.toUi(snoozingUntil: String? = null, upcomingInstanceTime: Calendar? = null): AlarmUi {
+internal fun Alarm.toUi(snoozingUntil: String? = null, upcomingInstanceTime: Calendar? = null, ringing: Boolean = false): AlarmUi {
     // DEBUG: Log database values
     Log.d("AlarmViewModel", "toUi: alarm_id=$id DB year=$year month=$month day=$day hour=$hour min=$minutes enabled=$enabled")
     
@@ -363,6 +393,7 @@ internal fun Alarm.toUi(snoozingUntil: String? = null, upcomingInstanceTime: Cal
         ringtoneUri = alert?.toString(),
         snoozingUntil = snoozingUntil,
         upcomingInstanceTime = upcomingInstanceTime,
+        ringing = ringing,
         pauseStartTime = pauseStartTime,
         pauseEndTime = pauseEndTime,
         flash = flash,

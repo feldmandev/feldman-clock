@@ -392,7 +392,7 @@ fun AlarmScreen(
                                     showCancelSnoozeDialog = alarm
                                 },
                                 onDismissUpcomingClick = {
-                                    viewModel.dismissUpcoming(alarm)
+                                    if (alarm.ringing) viewModel.dismissRinging(alarm) else viewModel.dismissUpcoming(alarm)
                                 }
                             )
                         }
@@ -636,7 +636,7 @@ private fun AlarmRow(
     val timeMeasurer = rememberTextMeasurer()
     val weekdayOrder = SettingsDAO.getWeekdayOrder(ClockApplication.getDefaultSharedPreferences(context))
     val weekdayNames = remember(Locale.getDefault()) { java.text.DateFormatSymbols.getInstance().weekdays }
-    val showDismiss = alarm.snoozingUntil == null && alarm.enabled &&
+    val showDismiss = alarm.ringing || alarm.snoozingUntil == null && alarm.enabled &&
         alarm.upcomingInstanceTime != null &&
         (alarm.upcomingInstanceTime.timeInMillis - System.currentTimeMillis()) in 0..(2 * 60 * 60 * 1000)
     val hasDate = alarm.year != 0 && alarm.month != 0 && alarm.day != 0
