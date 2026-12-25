@@ -28,7 +28,9 @@ import com.feldman.motion.MotionThemeRepository
 import com.feldman.motion.isDarkTheme
 import com.feldman.motion.rememberSymbolPainter
 import com.feldman.motion.themeColors
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -39,12 +41,28 @@ fun AppearanceSettingsPage(
     val context = LocalContext.current
     val themeRepository = remember(context) { MotionThemeRepository(context) }
     val scope = rememberCoroutineScope()
-    val themeMode by themeRepository.themeMode.collectAsState(initial = 0)
-    val themeColor by themeRepository.themeColor.collectAsState(initial = 0)
-    val dynamicColor by themeRepository.dynamicColor.collectAsState(initial = true)
-    val tintPalette by themeRepository.tintPalette.collectAsState(initial = false)
-    val motionLevel by themeRepository.motionLevel.collectAsState(initial = MotionLevel.MEDIUM)
-    val expressiveDesign by themeRepository.expressiveDesign.collectAsState(initial = true)
+    // Seed every control from the values the app theme has already loaded, as Motion Gallery's
+    // Appearance page does. Cold defaults (System, the first seed, Medium) made the page compose
+    // one selection and switch to the real one a frame later, leaving rows mid-transition with
+    // unreadable labels.
+    val initial = remember(themeRepository) {
+        runBlocking {
+            AppearanceSnapshot(
+                themeMode = themeRepository.themeMode.first(),
+                themeColor = themeRepository.themeColor.first(),
+                dynamicColor = themeRepository.dynamicColor.first(),
+                tintPalette = themeRepository.tintPalette.first(),
+                motionLevel = themeRepository.motionLevel.first(),
+                expressiveDesign = themeRepository.expressiveDesign.first(),
+            )
+        }
+    }
+    val themeMode by themeRepository.themeMode.collectAsState(initial = initial.themeMode)
+    val themeColor by themeRepository.themeColor.collectAsState(initial = initial.themeColor)
+    val dynamicColor by themeRepository.dynamicColor.collectAsState(initial = initial.dynamicColor)
+    val tintPalette by themeRepository.tintPalette.collectAsState(initial = initial.tintPalette)
+    val motionLevel by themeRepository.motionLevel.collectAsState(initial = initial.motionLevel)
+    val expressiveDesign by themeRepository.expressiveDesign.collectAsState(initial = initial.expressiveDesign)
     val useDark = isDarkTheme()
     val dynamicColorSeed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (useDark) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
@@ -116,7 +134,6 @@ fun AppearanceSettingsPage(
         section {
             switchItem(
                 title = "Expressive design",
-                description = "Use expressive, bold UI",
                 icon = painterResource(R.drawable.ic_animation),
                 iconShape = if (expressiveDesign) MaterialShapes.Cookie12Sided else MaterialShapes.Circle,
                 iconMorphShape = if (expressiveDesign) MaterialShapes.Circle else MaterialShapes.Cookie12Sided,
@@ -152,3 +169,12 @@ fun AppearanceSettingsPage(
         item { Spacer(Modifier.height(120.dp)) }
     }
 }
+
+private data class AppearanceSnapshot(
+    val themeMode: Int,
+    val themeColor: Int,
+    val dynamicColor: Boolean,
+    val tintPalette: Boolean,
+    val motionLevel: MotionLevel,
+    val expressiveDesign: Boolean,
+)

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="18"
+        android:translateY="18"
+        android:scaleX="0.5625"
+        android:scaleY="0.5625">
+        <path android:pathData="M49.5,23 H78.5 Q80,23 80,24.5 V26.5 Q80,28 81.5,28 H87.5 Q89,28 89,29.5 V31.5 Q89,33 90.5,33 H93.5 Q95,33 95,34.5 V37.5 Q95,39 96.5,39 H98.5 Q100,39 100,40.5 V46.5 Q100,48 101.5,48 H103.5 Q105,48 105,49.5 V78.5 Q105,80 103.5,80 H101.5 Q100,80 100,81.5 V87.5 Q100,89 98.5,89 H96.5 Q95,89 95,90.5 V93.5 Q95,95 93.5,95 H90.5 Q89,95 89,96.5 V98.5 Q89,100 87.5,100 H81.5 Q80,100 80,101.5 V103.5 Q80,105 78.5,105 H49.5 Q48,105 48,103.5 V101.5 Q48,100 46.5,100 H40.5 Q39,100 39,98.5 V96.5 Q39,95 37.5,95 H34.5 Q33,95 33,93.5 V90.5 Q33,89 31.5,89 H29.5 Q28,89 28,87.5 V81.5 Q28,80 26.5,80 H24.5 Q23,80 23,78.5 V49.5 Q23,48 24.5,48 H26.5 Q28,48 28,46.5 V40.5 Q28,39 29.5,39 H31.5 Q33,39 33,37.5 V34.5 Q33,33 34.5,33 H37.5 Q39,33 39,31.5 V29.5 Q39,28 40.5,28 H46.5 Q48,28 48,26.5 V24.5 Q48,23 49.5,23 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:centerX="64"
+                    android:centerY="64"
+                    android:gradientRadius="44"
+                    android:type="radial">
+                    <item android:color="#FF63B1F0" android:offset="0.0" />
+                    <item android:color="#FF679DF0" android:offset="0.48" />
+                    <item android:color="#FF4C79E7" android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <group>
+            <clip-path android:pathData="M49.5,23 H78.5 Q80,23 80,24.5 V26.5 Q80,28 81.5,28 H87.5 Q89,28 89,29.5 V31.5 Q89,33 90.5,33 H93.5 Q95,33 95,34.5 V37.5 Q95,39 96.5,39 H98.5 Q100,39 100,40.5 V46.5 Q100,48 101.5,48 H103.5 Q105,48 105,49.5 V78.5 Q105,80 103.5,80 H101.5 Q100,80 100,81.5 V87.5 Q100,89 98.5,89 H96.5 Q95,89 95,90.5 V93.5 Q95,95 93.5,95 H90.5 Q89,95 89,96.5 V98.5 Q89,100 87.5,100 H81.5 Q80,100 80,101.5 V103.5 Q80,105 78.5,105 H49.5 Q48,105 48,103.5 V101.5 Q48,100 46.5,100 H40.5 Q39,100 39,98.5 V96.5 Q39,95 37.5,95 H34.5 Q33,95 33,93.5 V90.5 Q33,89 31.5,89 H29.5 Q28,89 28,87.5 V81.5 Q28,80 26.5,80 H24.5 Q23,80 23,78.5 V49.5 Q23,48 24.5,48 H26.5 Q28,48 28,46.5 V40.5 Q28,39 29.5,39 H31.5 Q33,39 33,37.5 V34.5 Q33,33 34.5,33 H37.5 Q39,33 39,31.5 V29.5 Q39,28 40.5,28 H46.5 Q48,28 48,26.5 V24.5 Q48,23 49.5,23 Z" />
+            <group
+                android:pivotX="64"
+                android:pivotY="106"
+                android:scaleX="1.3"
+                android:scaleY="0.85">
+                <path android:pathData="M0,0h128v128h-128z">
+                    <aapt:attr name="android:fillColor">
+                        <gradient
+                            android:centerX="64"
+                            android:centerY="106"
+                            android:gradientRadius="34"
+                            android:type="radial">
+                            <item android:color="#D9956EE1" android:offset="0.0" />
+                            <item android:color="#94956EE1" android:offset="0.44" />
+                            <item android:color="#00956EE1" android:offset="1.0" />
+                        </gradient>
+                    </aapt:attr>
+                </path>
+            </group>
+        </group>
+    </group>
+</vector>

@@ -74,6 +74,22 @@
             android:name="android.app.shortcuts"
             android:resource="@xml/shortcuts" />
 
+        <meta-data
+            android:name="com.android.launcher3.LEVEL_PER_TICK_ICON_ROUND"
+            android:resource="@drawable/ic_clock_dynamic" />
+        <meta-data
+            android:name="com.android.launcher3.HOUR_LAYER_INDEX"
+            android:value="1" />
+        <meta-data
+            android:name="com.android.launcher3.MINUTE_LAYER_INDEX"
+            android:value="2" />
+        <meta-data
+            android:name="com.android.launcher3.DEFAULT_HOUR"
+            android:value="7" />
+        <meta-data
+            android:name="com.android.launcher3.DEFAULT_MINUTE"
+            android:value="10" />
+
         <!-- ============================================================== -->
         <!-- Main app components.                                           -->
         <!-- ============================================================== -->

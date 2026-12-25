@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/ic_clock_face_mono" />
+    <item android:drawable="@drawable/ic_clock_hand_hour_mono" />
+    <item android:drawable="@drawable/ic_clock_hand_minute_mono" />
+</layer-list>
