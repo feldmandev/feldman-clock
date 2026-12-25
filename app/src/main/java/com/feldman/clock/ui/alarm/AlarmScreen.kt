@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -200,7 +201,7 @@ fun AlarmScreen(
             )
         } else BoxWithConstraints(Modifier.fillMaxSize().padding(start = 12.dp, top = 12.dp, end = 12.dp)) {
             val gap = MotionSectionDefaults.ItemSpacing
-            val columns = ((maxWidth + gap) / ((if (maxWidth > 840.dp) 200.dp else 148.dp) * LocalDensity.current.fontScale.coerceAtLeast(1f) + gap)).toInt().coerceAtLeast(1)
+            val columns = ((maxWidth + gap) / ((if (maxWidth > 560.dp) 190.dp else 148.dp) * LocalDensity.current.fontScale.coerceAtLeast(1f) + gap)).toInt().coerceAtLeast(1)
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns), state = grid,
                 modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(topStart = MotionSectionDefaults.outerCornerRadius(), topEnd = MotionSectionDefaults.outerCornerRadius())),
@@ -341,7 +342,7 @@ private fun AlarmCard(
             val y = size.height - 36.dp.toPx()
             drawCircle(lit, hypot(size.width, y) * flood, Offset(x, y), alpha = (flood * 3f).coerceAtMost(1f))
         }.clickable(onClick = onOpen).padding(12.dp)) {
-            AlarmDigits(alarm, is24Hour, family, ink, Modifier.fillMaxWidth().height(128.dp).clip(RoundedCornerShape(12.dp))
+            AlarmDigits(alarm, is24Hour, family, ink, Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                 .clickable(onClickLabel = stringResource(R.string.alarm_edit_time), onClick = onTime).graphicsLayer {
                     val t = 1f - shake.value
                     val fade = (1f - t / 0.5f).coerceIn(0f, 1f)
@@ -374,13 +375,17 @@ private fun AlarmDigits(alarm: AlarmUi, is24Hour: Boolean, family: FontFamily, i
         modifier.clearAndSetSemantics { contentDescription = DateFormat.format(if (is24Hour) "HH:mm" else "hh:mm aa", calendar).toString() },
         contentAlignment = Alignment.Center,
     ) {
+        // Digits are 0.7 of their font size tall. The card grows with its width up to a point; past it the digits stop growing.
+        val height = (maxWidth * 0.7f).coerceIn(128.dp, 176.dp)
         val timeStyle = TextStyle(
-            fontFamily = family, fontSize = with(LocalDensity.current) { maxWidth.toSp() } * 0.96f, fontFeatureSettings = "tnum",
+            fontFamily = family, fontSize = with(LocalDensity.current) { minOf(maxWidth * 0.96f, height / 0.72f).toSp() }, fontFeatureSettings = "tnum",
             textDirection = TextDirection.Ltr, textAlign = TextAlign.Center, platformStyle = PlatformTextStyle(includeFontPadding = false),
         )
-        if (is24Hour) Text(DateFormat.format("HHmm", calendar).toString(), Modifier.fillMaxWidth().wrapContentHeight(unbounded = true),
-            style = timeStyle, color = ink, maxLines = 1, softWrap = false)
-        else TwelveHourDigits(calendar, timeStyle, ink, timeMeasurer)
+        Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
+            if (is24Hour) Text(DateFormat.format("HHmm", calendar).toString(), Modifier.fillMaxWidth().wrapContentHeight(unbounded = true),
+                style = timeStyle, color = ink, maxLines = 1, softWrap = false)
+            else TwelveHourDigits(calendar, timeStyle, ink, timeMeasurer)
+        }
     }
 }
 
@@ -454,12 +459,15 @@ private fun DayLetters(alarm: AlarmUi, ink: Color) {
     val context = LocalContext.current
     val order = remember { SettingsDAO.getWeekdayOrder(ClockApplication.getDefaultSharedPreferences(context)) }
     val locale = LocalConfiguration.current.locales[0]
-    Row(Modifier.clearAndSetSemantics { contentDescription = alarm.daysOfWeek.toString(context, order) },
-        horizontalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing, Alignment.CenterHorizontally)) {
-        order.getCalendarDays().forEach { day ->
-            val on = alarm.daysOfWeek.isBitOn(day)
-            Text(dayLetter(day, locale), color = ink.copy(alpha = if (on) 1f else 0.6f), fontSize = 19.sp, softWrap = false,
-                fontFamily = MotionFonts.feldman(weight = if (on) 650 else 350, width = 50f, round = if (on) 100f else 0f))
+    BoxWithConstraints(Modifier.clearAndSetSemantics { contentDescription = alarm.daysOfWeek.toString(context, order) }, contentAlignment = Alignment.Center) {
+        // Seven bold letters are 5.2 font sizes wide with their gaps: on a narrow card they shrink to stay whole.
+        val size = with(LocalDensity.current) { minOf(19.sp.toDp(), maxWidth / 5.2f).toSp() }
+        Row(horizontalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing, Alignment.CenterHorizontally)) {
+            order.getCalendarDays().forEach { day ->
+                val on = alarm.daysOfWeek.isBitOn(day)
+                Text(dayLetter(day, locale), color = ink.copy(alpha = if (on) 1f else 0.6f), fontSize = size, softWrap = false,
+                    fontFamily = MotionFonts.feldman(weight = if (on) 650 else 350, width = 50f, round = if (on) 100f else 0f))
+            }
         }
     }
 }
