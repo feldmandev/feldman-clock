@@ -50,8 +50,8 @@ import java.util.Objects;
 /**
  * This service is in charge of starting/stopping the alarm. It will bring up and manage the
  * <p>
- * Registers a broadcast receiver to listen for snooze/dismiss intents. The broadcast receiver
- * exits early if AlarmActivity is bound to prevent double-processing of the snooze/dismiss intents.
+ * Registers a broadcast receiver to listen for snooze/dismiss intents, whether or not the ringing
+ * screen is showing. That screen closes on {@link #ALARM_DONE_ACTION}.
  */
 public class AlarmService extends Service {
 
@@ -78,6 +78,11 @@ public class AlarmService extends Service {
      * A public action sent by AlarmService when the alarm has stopped for any reason.
      */
     public static final String ALARM_DONE_ACTION = "com.feldman.clock.ALARM_DONE";
+
+    /**
+     * Id of the alarm instance that {@link #ALARM_DONE_ACTION} is about.
+     */
+    public static final String EXTRA_INSTANCE_ID = "com.feldman.clock.extra.INSTANCE_ID";
 
     /**
      * Private action used to stop an alarm with this service.
@@ -115,11 +120,6 @@ public class AlarmService extends Service {
     private final IBinder mBinder = new Binder();
     
     /**
-     * Whether the service is currently bound to AlarmActivity
-     */
-    private boolean mIsBound = false;
-
-    /**
      * Whether the receiver is currently registered
      */
     private boolean mIsRegistered = false;
@@ -147,17 +147,10 @@ public class AlarmService extends Service {
                 return;
             }
 
-            if (mIsBound) {
-                Log.i("AlarmService", "AlarmActivity bound; AlarmService no-op");
-                return;
-            }
-
             if (action != null) {
                 switch (action) {
                     case ALARM_SNOOZE_ACTION -> {
                         // Set the alarm state to snoozed.
-                        // If this broadcast receiver is handling the snooze intent then AlarmActivity
-                        // must not be showing, so always show snooze toast.
                         AlarmStateManager.setSnoozeState(context, mCurrentAlarm, true);
                         Events.sendAlarmEvent(R.string.action_snooze, R.string.label_intent);
                     }
@@ -277,14 +270,7 @@ public class AlarmService extends Service {
 
     @Override
     public IBinder onBind(Intent intent) {
-        mIsBound = true;
         return mBinder;
-    }
-
-    @Override
-    public boolean onUnbind(Intent intent) {
-        mIsBound = false;
-        return super.onUnbind(intent);
     }
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
@@ -522,9 +508,12 @@ public class AlarmService extends Service {
 
         AlarmRinger.deactivateRingtonePlayback(mPrefs);
 
-        sendBroadcast(new Intent(ALARM_DONE_ACTION));
+        sendBroadcast(new Intent(ALARM_DONE_ACTION).putExtra(EXTRA_INSTANCE_ID, instanceId));
 
         stopForeground(Service.STOP_FOREGROUND_REMOVE);
+        // The ringing screen can keep this service alive, so the next start must enter the
+        // foreground again.
+        mInForeground = false;
 
         mCurrentAlarm = null;
         detachListeners();
@@ -547,9 +536,12 @@ public class AlarmService extends Service {
         mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{700, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
 
 
-        sendBroadcast(new Intent(ALARM_DONE_ACTION));
+        sendBroadcast(new Intent(ALARM_DONE_ACTION).putExtra(EXTRA_INSTANCE_ID, instanceId));
 
         stopForeground(Service.STOP_FOREGROUND_REMOVE);
+        // The ringing screen can keep this service alive, so the next start must enter the
+        // foreground again.
+        mInForeground = false;
 
 
         mCurrentAlarm = null;
@@ -573,9 +565,12 @@ public class AlarmService extends Service {
         mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{700, 200, 100, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
 
 
-        sendBroadcast(new Intent(ALARM_DONE_ACTION));
+        sendBroadcast(new Intent(ALARM_DONE_ACTION).putExtra(EXTRA_INSTANCE_ID, instanceId));
 
         stopForeground(Service.STOP_FOREGROUND_REMOVE);
+        // The ringing screen can keep this service alive, so the next start must enter the
+        // foreground again.
+        mInForeground = false;
 
 
         mCurrentAlarm = null;
@@ -701,13 +696,20 @@ public class AlarmService extends Service {
     }
 
     private void handleAction(int action) {
+        if (mCurrentAlarm == null) {
+            return;
+        }
         if (action == ALARM_SNOOZE) { // Setup Snooze Action
             Log.i("AlarmService", "Handling action: SNOOZE (" + action + ")");
-            startService(AlarmStateManager.createStateChangeIntent(this,
+            // The intent targets AlarmReceiver, so it has to be broadcast.
+            detachListeners();
+            sendBroadcast(AlarmStateManager.createStateChangeIntent(this,
                     AlarmStateManager.ALARM_SNOOZE_TAG, mCurrentAlarm, AlarmInstance.SNOOZE_STATE));
         } else if (action == ALARM_DISMISS) { // Setup Dismiss Action
             Log.i("AlarmService", "Handling action: DISMISS (" + action + ")");
-            startService(AlarmStateManager.createStateChangeIntent(this,
+            // The intent targets AlarmReceiver, so it has to be broadcast.
+            detachListeners();
+            sendBroadcast(AlarmStateManager.createStateChangeIntent(this,
                     AlarmStateManager.ALARM_DISMISS_TAG, mCurrentAlarm, AlarmInstance.DISMISSED_STATE));
         } else {
             Log.i("AlarmService", "Handling unknown action: " + action);

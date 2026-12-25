@@ -22,6 +22,9 @@ class AlarmReceiver : BroadcastReceiver() {
             serviceIntent.action = intent.action
             serviceIntent.data = intent.data
             serviceIntent.putExtras(intent)
+            // The categories say whether the user asked for this (dismiss, snooze). Without them
+            // AlarmStateManager drops the request as outdated after a reboot or an app update.
+            intent.categories?.forEach(serviceIntent::addCategory)
 
             // Start as Foreground Service to bypass background restrictions
             try {

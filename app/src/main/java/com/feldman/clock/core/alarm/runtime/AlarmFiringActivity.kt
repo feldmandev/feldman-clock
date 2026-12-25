@@ -35,10 +35,10 @@ class AlarmFiringActivity : ComponentActivity() {
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            when (intent.action) {
-                AlarmService.ALARM_DONE_ACTION -> finish()
-                AlarmService.ALARM_SNOOZE_ACTION, AlarmService.ALARM_DISMISS_ACTION -> finish()
-            }
+            // When one alarm takes over from another, the first one ending must not close the
+            // second one's screen.
+            val current = alarmInstance?.mId
+            if (intent.getLongExtra(AlarmService.EXTRA_INSTANCE_ID, current ?: -1L) == current) finish()
         }
     }
 
@@ -67,6 +67,8 @@ class AlarmFiringActivity : ComponentActivity() {
         }
 
 
+        bindAlarmService()
+        registerReceiver(receiver, IntentFilter(AlarmService.ALARM_DONE_ACTION), RECEIVER_NOT_EXPORTED)
         handleIntent(intent)
     }
 
@@ -134,12 +136,6 @@ class AlarmFiringActivity : ComponentActivity() {
                 }
             }
         }
-        
-        bindAlarmService()
-        registerReceiver(receiver, IntentFilter(AlarmService.ALARM_DONE_ACTION).apply {
-            addAction(AlarmService.ALARM_SNOOZE_ACTION)
-            addAction(AlarmService.ALARM_DISMISS_ACTION)
-        }, RECEIVER_NOT_EXPORTED)
     }
     
     override fun onDestroy() {

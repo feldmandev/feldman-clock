@@ -101,10 +101,10 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
                     // We look for SILENT(0), NOTIFICATION(1), PREDISMISSED(6) is effectively "skipped" but might be shown?
                     // Actually, if it's PREDISMISSED, it shouldn't show as upcoming time, because it IS dismissed.
                     // So we filter for SILENT or NOTIFICATION.
-                    val upcomingInstance = alarmInstances.firstOrNull { 
+                    val upcomingInstance = alarmInstances.filter { 
                         it.mAlarmState == ClockContract.InstancesColumns.SILENT_STATE ||
                         it.mAlarmState == ClockContract.InstancesColumns.NOTIFICATION_STATE
-                    }
+                    }.minByOrNull { it.alarmTime.timeInMillis }
                     
                     alarm.toUi(snoozeStr, upcomingInstance?.alarmTime)
                 }
@@ -112,37 +112,26 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Dismisses the next occurrence ahead of time, as the upcoming notification's Dismiss does.
+     * AlarmStateManager also cancels the ring already set with Android and clears the notification.
+     */
     fun dismissUpcoming(alarm: AlarmUi) {
-        viewModelScope.launch(Dispatchers.IO) {
-             val instances = AlarmInstance.getInstancesByAlarmId(contentResolver, alarm.id)
-             val upcoming = instances.firstOrNull { 
-                it.mAlarmState == ClockContract.InstancesColumns.SILENT_STATE ||
-                it.mAlarmState == ClockContract.InstancesColumns.NOTIFICATION_STATE
-             }
-             
-             if (upcoming != null) {
-                 val providerAlarm = alarm.toProvider(getApplication())
-                 if (providerAlarm.daysOfWeek.isRepeating()) {
-                     // Mark current instance as PREDISMISSED (dismissed before firing)
-                     upcoming.mAlarmState = ClockContract.InstancesColumns.PREDISMISSED_STATE
-                     AlarmInstance.updateInstance(contentResolver, upcoming)
-                     
-                     // Create a NEW instance for the next occurrence
-                     val reference = upcoming.alarmTime.clone() as Calendar
-                     reference.add(Calendar.MINUTE, 1)
-                     val nextInstance = providerAlarm.createInstanceAfter(reference)
-                     
-                     AlarmInstance.addInstance(contentResolver, nextInstance)
-                     AlarmStateManager.registerInstance(getApplication(), nextInstance, true)
-                 } else {
-                     // One-time: just disable
-                     toggleAlarm(alarm, false)
-                 }
-                 loadAlarms()
-             }
+        viewModelScope.launch {
+            val upcoming = withContext(Dispatchers.IO) {
+                AlarmInstance.getInstancesByAlarmId(contentResolver, alarm.id)
+                    .filter {
+                        it.mAlarmState == ClockContract.InstancesColumns.SILENT_STATE ||
+                            it.mAlarmState == ClockContract.InstancesColumns.NOTIFICATION_STATE
+                    }
+                    .minByOrNull { it.alarmTime.timeInMillis }
+            }
+            // State changes belong on the main thread, where the alarm broadcasts are handled.
+            if (upcoming != null) AlarmStateManager.setPreDismissState(getApplication(), upcoming)
+            loadAlarms()
         }
     }
-    
+
     fun addAlarm(hour: Int, minute: Int) {
         val newAlarm = Alarm()
         newAlarm.hour = hour
@@ -274,12 +263,13 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
 
 
     fun dismissSnooze(alarm: AlarmUi) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val instances = AlarmInstance.getInstancesByAlarmId(contentResolver, alarm.id)
-            val snoozedInstance = instances.firstOrNull { it.mAlarmState == 2 }  // InstancesColumns.SNOOZE_STATE
-            if (snoozedInstance != null) {
-                AlarmStateManager.deleteInstanceAndUpdateParent(getApplication(), snoozedInstance)
+        viewModelScope.launch {
+            val snoozed = withContext(Dispatchers.IO) {
+                AlarmInstance.getInstancesByAlarmId(contentResolver, alarm.id)
+                    .filter { it.mAlarmState == ClockContract.InstancesColumns.SNOOZE_STATE }
             }
+            // On the main thread: removing a delete-after-use alarm reads DataModel, which requires it.
+            snoozed.forEach { AlarmStateManager.deleteInstanceAndUpdateParent(getApplication(), it) }
             loadAlarms()
         }
     }
