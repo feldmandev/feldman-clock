@@ -47,6 +47,8 @@
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
+    <!-- Location is only for the optional weather, so devices without it can still install. -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <queries>
         <package android:name="com.feldman.system" />

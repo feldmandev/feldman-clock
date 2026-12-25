@@ -7,7 +7,7 @@ Working notes for publishing `com.feldman.clock`. Not user-facing documentation.
 ## Every release
 
 1. Bump `versionCode` **and** `versionName` in [`app/build.gradle.kts`](../app/build.gradle.kts).
-   Scheme: `major * 10000 + minor * 100 + patch` (1.0.0 → 10000).
+   Scheme: `major * 10000 + minor * 100 + patch` (1.0.1 → 10001).
 2. Build the bundle — Play requires an `.aab`, not an `.apk`:
    ```bash
    ./gradlew :app:bundleRelease

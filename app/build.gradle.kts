@@ -76,8 +76,8 @@ configure<ApplicationExtension> {
         // versionCode scheme: major * 10000 + minor * 100 + patch.
         // 1.0.0 -> 10000, 1.0.1 -> 10001, 1.1.0 -> 10100, 2.0.0 -> 20000.
         // Play requires this to strictly increase on every upload; bump it with versionName.
-        versionCode = 10000
-        versionName = "1.0.0"
+        versionCode = 10001
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
