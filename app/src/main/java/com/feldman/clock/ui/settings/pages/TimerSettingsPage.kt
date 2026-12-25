@@ -1,5 +1,7 @@
 package com.feldman.clock.ui.settings.pages
 
+import com.feldman.clock.ui.settings.ChoiceItem
+import com.feldman.clock.ui.settings.SettingsScaffold
 import com.feldman.clock.R
 
 import android.content.Intent
@@ -9,7 +11,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -23,12 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.feldman.clock.settings.PreferencesKeys
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.settings.rememberBooleanPreference
 import com.feldman.clock.ui.settings.rememberIntStringPreference
 import com.feldman.clock.ui.settings.rememberStringPreference
-import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.MotionScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -98,15 +96,7 @@ fun TimerSettingsPage(
         else -> 60
     }
 
-    MotionScaffold(
-        topBar = {
-            SettingsTopBar(
-                title = "Timers Settings",
-                chromeColor = SettingsCategoryColor.TIMER.container(isDarkTheme()),
-                onBack = if (isTab) null else onBack
-            )
-        }
-    ) {
+    SettingsScaffold("Timers", if (isTab) null else onBack, SettingsCategoryColor.TIMER) {
         Title("Sound & Vibration")
         Section {
             PageItem(
@@ -130,13 +120,13 @@ fun TimerSettingsPage(
                 checked = vibrate,
                 onCheckedChange = { vibrate = it }
             )
-            DropdownItem(
+            ChoiceItem(
                 label = "Auto-silence",
                 options = listOf("30 seconds", "1 minute", "5 minutes", "10 minutes", "Never"),
                 selected = formatDuration(autoSilence),
                 onSelected = { autoSilence = parseDuration(it) }
             )
-            DropdownItem(
+            ChoiceItem(
                 label = "Volume Crescendo",
                 options = listOf("None", "5 seconds", "10 seconds", "30 seconds", "1 minute"),
                 selected = formatDuration(crescendo),
@@ -162,7 +152,7 @@ fun TimerSettingsPage(
 
         Title("General")
         Section {
-            DropdownItem(
+            ChoiceItem(
                 label = "Add time button value",
                 options = listOf("15 seconds", "30 seconds", "1 minute", "2 minutes", "5 minutes"),
                 selected = formatDuration(addTimeValue),

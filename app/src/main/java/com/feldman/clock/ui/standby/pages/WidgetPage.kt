@@ -1,13 +1,11 @@
 package com.feldman.clock.ui.standby.pages
 
-import com.feldman.clock.R
+import com.feldman.clock.ui.components.ClockDialog
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,26 +60,11 @@ fun WidgetPage(
 
     // ───────────────── Delete dialog ─────────────────
     widgetToDelete?.let { id ->
-        AlertDialog(
-            onDismissRequest = { widgetToDelete = null },
-            title = { Text("Remove Widget") },
-            text = { Text("Are you sure you want to remove this widget?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    appWidgetHost.deleteAppWidgetId(id)
-                    SettingsDAO.removeStandbyWidgetId(prefs, id)
-                    widgetIds = SettingsDAO.getStandbyWidgetIds(prefs)
-                    widgetToDelete = null
-                }) {
-                    Text("Remove")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { widgetToDelete = null }) {
-                    Text("Cancel")
-                }
-            }
-        )
+        ClockDialog({ widgetToDelete = null }, "Remove widget?", "Remove", icon = "delete", onConfirm = {
+            appWidgetHost.deleteAppWidgetId(id)
+            SettingsDAO.removeStandbyWidgetId(prefs, id)
+            widgetIds = SettingsDAO.getStandbyWidgetIds(prefs)
+        })
     }
 
     Box(modifier = Modifier.fillMaxSize()) {

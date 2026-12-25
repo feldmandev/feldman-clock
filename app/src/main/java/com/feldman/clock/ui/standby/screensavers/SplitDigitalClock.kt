@@ -20,6 +20,15 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import com.feldman.motion.MotionLevel
+import com.feldman.motion.rememberMotionLevel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -271,6 +280,9 @@ fun SplitDigitalClock(
             0
         }
 
+        val hourTurn = rememberTurn(hours, hourGlyph)
+        val minuteTurn = rememberTurn(minutes, minuteGlyph)
+
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -278,37 +290,17 @@ fun SplitDigitalClock(
             Canvas(Modifier.width(renderedClockWidth).height(clockHeight)) {
                 val centerY = size.height / 2f
                 val hourBounds = hourGlyph.inkBounds
-                drawIntoCanvas { canvas ->
-                    hourGlyph.paint.color = hourColor.toArgb()
-                    canvas.nativeCanvas.drawText(
-                        hours,
-                        timeOffsetX + hourBoxWidthPx - hourBounds.right,
-                        centerY - (hourBounds.top + hourBounds.bottom) / 2f,
-                        hourGlyph.paint
-                    )
+                drawTurn(hourTurn, hourColor) { ink ->
+                    Offset(timeOffsetX + hourBoxWidthPx - ink.right, centerY - (ink.top + ink.bottom) / 2f)
                 }
-
-                val minuteBounds = minuteGlyph.inkBounds
                 if (is24Hour) {
-                    drawIntoCanvas { canvas ->
-                        minuteGlyph.paint.color = minuteColor.toArgb()
-                        canvas.nativeCanvas.drawText(
-                            minutes,
-                            timeOffsetX + minuteStartPx - minuteBounds.left,
-                            centerY - (minuteBounds.top + minuteBounds.bottom) / 2f,
-                            minuteGlyph.paint
-                        )
+                    drawTurn(minuteTurn, minuteColor) { ink ->
+                        Offset(timeOffsetX + minuteStartPx - ink.left, centerY - (ink.top + ink.bottom) / 2f)
                     }
                 } else {
                     val stackTop = centerY - hourBounds.height() / 2f
-                    drawIntoCanvas { canvas ->
-                        minuteGlyph.paint.color = minuteColor.toArgb()
-                        canvas.nativeCanvas.drawText(
-                            minutes,
-                            timeOffsetX + minuteStartPx - minuteBounds.left,
-                            stackTop + minuteSlotHeightPx - minuteBounds.height() - minuteBounds.top,
-                            minuteGlyph.paint
-                        )
+                    drawTurn(minuteTurn, minuteColor) { ink ->
+                        Offset(timeOffsetX + minuteStartPx - ink.left, stackTop + minuteSlotHeightPx - ink.height() - ink.top)
                     }
 
                     val pillTop = stackTop + minuteSlotHeightPx + stackGapPx
@@ -408,6 +400,49 @@ fun SplitDigitalClock(
             }
         }
     }
+}
+
+/** Digits making way for the next ones: [progress] runs from the old ones to the [current] ones. */
+private class GlyphTurn(text: String, glyph: FittedClockGlyph) {
+    var previous: Pair<String, FittedClockGlyph>? = null
+    var current by mutableStateOf(text to glyph)
+    val progress = Animatable(0f)
+}
+
+/** The first digits stand up when the clock appears; after that the new ones push the old ones off the top. */
+@Composable
+private fun rememberTurn(text: String, glyph: FittedClockGlyph): GlyphTurn {
+    val still = rememberMotionLevel() < MotionLevel.MEDIUM
+    val turn = remember { GlyphTurn(text, glyph) }
+    LaunchedEffect(text, glyph) {
+        val changed = turn.current.first != text
+        if (changed) turn.previous = turn.current
+        if (still) turn.progress.snapTo(1f) else if (changed) turn.progress.snapTo(0f)
+        turn.current = text to glyph
+        if (!still) turn.progress.animateTo(1f, spring(0.72f, 90f))
+        turn.previous = null
+    }
+    return turn
+}
+
+/** Draws the [turn], each of its digits with its own [place]: where their baseline starts, given their ink. */
+private fun DrawScope.drawTurn(turn: GlyphTurn, color: Color, place: (AndroidRectF) -> Offset) {
+    val at = turn.progress.value
+    fun draw(digits: Pair<String, FittedClockGlyph>, height: Float, pivot: Float) {
+        if (height <= 0.01f) return
+        val (text, glyph) = digits
+        val start = place(glyph.inkBounds)
+        val edge = start.y + if (pivot == 0f) glyph.inkBounds.top else glyph.inkBounds.bottom
+        drawIntoCanvas {
+            glyph.paint.color = color.copy(alpha = color.alpha * (height * 1.6f).coerceIn(0f, 1f)).toArgb()
+            it.nativeCanvas.save()
+            it.nativeCanvas.scale(1f, height, 0f, edge)
+            it.nativeCanvas.drawText(text, start.x, start.y, glyph.paint)
+            it.nativeCanvas.restore()
+        }
+    }
+    turn.previous?.let { draw(it, 1f - at, 0f) }
+    draw(turn.current, at, 1f)
 }
 
 private data class FittedClockGlyph(

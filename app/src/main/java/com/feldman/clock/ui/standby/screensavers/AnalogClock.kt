@@ -1,5 +1,10 @@
 package com.feldman.clock.ui.standby.screensavers
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.LaunchedEffect
+import com.feldman.motion.MotionLevel
+import com.feldman.motion.rememberMotionLevel
 import com.feldman.clock.R
 
 import android.graphics.Matrix
@@ -109,6 +114,10 @@ fun AnalogClock(
     sizeDp: Dp = 500.dp
 ) {
     val smoothSec = rememberSmoothSecondOfMinute(time)
+    val still = rememberMotionLevel() < MotionLevel.MEDIUM
+    // The hands swing from twelve to the time as the clock appears.
+    val arrival = remember { Animatable(if (still) 1f else 0f) }
+    LaunchedEffect(Unit) { arrival.animateTo(1f, spring(0.62f, 40f)) }
 
     Canvas(modifier = modifier.size(sizeDp)) {
         val radius = size.minDimension / 2f
@@ -154,8 +163,8 @@ fun AnalogClock(
 
         // Angles
         val secAngle = (smoothSec / 60f) * 360f
-        val minAngle = ((time.minute + smoothSec / 60f) / 60f) * 360f
-        val hourAngle = (((time.hour % 12) + (time.minute / 60f) + (smoothSec / 3600f)) / 12f) * 360f
+        val minAngle = ((time.minute + smoothSec / 60f) / 60f) * 360f * arrival.value
+        val hourAngle = (((time.hour % 12) + (time.minute / 60f) + (smoothSec / 3600f)) / 12f) * 360f * arrival.value
 
         // Hands
         val hourLen = faceRadius * 0.40f

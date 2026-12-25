@@ -1,17 +1,15 @@
 package com.feldman.clock.ui.settings.pages
 
-import com.feldman.clock.R
+import com.feldman.clock.ui.settings.SettingsScaffold
 
 import android.content.ContentValues
 import android.content.Intent
-import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,9 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.feldman.clock.BuildConfig
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.settings.SettingsTopBar
-import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.MotionScaffold
 import java.io.File
 import androidx.core.net.toUri
 
@@ -50,16 +45,7 @@ fun AboutSettingsPage(
         }
     }
 
-    MotionScaffold(
-        topBar = {
-            SettingsTopBar(
-                title = "About",
-                chromeColor = SettingsCategoryColor.ABOUT.container(isDarkTheme()),
-                onBack = if (isTab) null else onBack
-            )
-        }
-    ) {
-        Title("About")
+    SettingsScaffold("About", if (isTab) null else onBack, SettingsCategoryColor.ABOUT) {
         Section {
             Item { InfoItem("Version", BuildConfig.VERSION_NAME) }
             PageItem(

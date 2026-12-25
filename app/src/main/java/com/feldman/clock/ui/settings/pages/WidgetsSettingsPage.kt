@@ -1,5 +1,6 @@
 package com.feldman.clock.ui.settings.pages
 
+import com.feldman.clock.ui.settings.SettingsScaffold
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -17,12 +18,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.feldman.clock.R
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.theme.isDarkTheme
 import com.feldman.clock.ui.widgets.AnalogClockWidgetProvider
 import com.feldman.clock.ui.widgets.DigitalClockWidgetProvider
 import com.feldman.clock.ui.widgets.WidgetConfigureActivity
-import com.feldman.motion.MotionScaffold
 import com.feldman.motion.MotionSectionDefaults
 
 private data class PlacedWidget(
@@ -61,15 +60,7 @@ fun WidgetsSettingsPage(
         }
     }
 
-    MotionScaffold(
-        topBar = {
-            SettingsTopBar(
-                title = "Widgets",
-                chromeColor = SettingsCategoryColor.CLOCK.container(isDarkTheme()),
-                onBack = if (isTab) null else onBack
-            )
-        }
-    ) {
+    SettingsScaffold("Widgets", if (isTab) null else onBack, SettingsCategoryColor.CLOCK) {
         if (placed.isEmpty()) {
             Title("Home Screen Widgets")
             Item {

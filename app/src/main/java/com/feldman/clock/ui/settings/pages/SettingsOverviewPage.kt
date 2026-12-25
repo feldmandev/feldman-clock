@@ -1,23 +1,21 @@
 package com.feldman.clock.ui.settings.pages
 
+import com.feldman.clock.ui.settings.SettingsScaffold
 import com.feldman.clock.R
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.settings.navigation.SettingsDestination
 import com.feldman.motion.MotionIcons
 import com.feldman.motion.rememberMotionIconPainter
 import com.feldman.motion.MotionNavigator
-import com.feldman.motion.MotionScaffold
 import com.feldman.motion.MotionSectionDefaults
 import com.feldman.clock.ui.theme.isDarkTheme
 
@@ -29,15 +27,7 @@ fun SettingsOverviewPage(
 ) {
     val isDark = isDarkTheme()
 
-    MotionScaffold(
-        topBar = {
-            SettingsTopBar(
-                title = "Settings",
-                chromeColor = colorScheme.surfaceContainer,
-                onBack = onBack
-            )
-        }
-    ) {
+    SettingsScaffold("Settings", onBack) {
         Title("Personalization")
         Section {
             PageItem(
@@ -81,7 +71,7 @@ fun SettingsOverviewPage(
                 iconStyle = MotionSectionDefaults.iconStyle(
                     containerColor = SettingsCategoryColor.TIMER.container(isDark),
                     contentColor = SettingsCategoryColor.TIMER.content(isDark),
-                    morphShape = MaterialShapes.Diamond,
+                    morphShape = MaterialShapes.Cookie7Sided,
                 ),
                 paneDestination = SettingsDestination.Timers,
                 onClick = { onNavigate(SettingsDestination.Timers) }
@@ -145,7 +135,7 @@ fun SettingsOverviewPage(
                 iconStyle = MotionSectionDefaults.iconStyle(
                     containerColor = SettingsCategoryColor.NOTIFICATIONS.container(isDark),
                     contentColor = SettingsCategoryColor.NOTIFICATIONS.content(isDark),
-                    morphShape = MaterialShapes.Ghostish,
+                    morphShape = MaterialShapes.Clover8Leaf,
                 ),
                 paneDestination = SettingsDestination.Notifications,
                 onClick = { onNavigate(SettingsDestination.Notifications) }

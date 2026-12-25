@@ -86,7 +86,7 @@ None of this data reaches the developer.
 | `MODIFY_AUDIO_SETTINGS`, `ACCESS_NOTIFICATION_POLICY` | Raise alarm volume and ring through Do Not Disturb |
 | `ACCESS_COARSE_LOCATION` | **Optional.** Local weather only (see above) |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | **Optional.** Weather and city list only |
-| `SYSTEM_ALERT_WINDOW` | **Optional.** Requested during onboarding to help the alarm screen appear reliably over other apps |
+| `SYSTEM_ALERT_WINDOW` | **Optional.** Never asked for by the app. If you grant it in system settings, it can help the alarm screen appear reliably over other apps |
 | Camera flash (via `CameraManager`) | **Optional.** Flashlight pulse when an alarm fires. No camera images are ever captured or accessed |
 
 ---

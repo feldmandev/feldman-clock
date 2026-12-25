@@ -1,25 +1,33 @@
 package com.feldman.clock.ui.alarm
 
+import androidx.compose.ui.platform.LocalConfiguration
+import com.feldman.motion.MotionFonts
+import com.feldman.clock.ui.components.Tile
+import com.feldman.clock.ui.components.KeypadBlock
+import com.feldman.clock.ui.components.dialogFieldColors
+import com.feldman.clock.ui.components.NestedCorner
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.MaterialTheme.typography
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,10 +35,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.feldman.clock.core.alarm.AlarmChallenge
+import com.feldman.clock.ui.components.ClockDialog
+import com.feldman.clock.ui.components.ClockShapes
+import com.feldman.motion.MotionArrivalDefaults
+import com.feldman.motion.MotionLevel
+import com.feldman.motion.MotionRollingText
+import com.feldman.motion.MotionShapeFill
+import com.feldman.motion.MotionTextField
+import com.feldman.motion.motionShakeWhen
+import com.feldman.motion.rememberMotionLevel
 import kotlin.math.sqrt
 import kotlin.random.Random
 
@@ -64,7 +94,7 @@ fun AlarmChallengeGate(
     onGiveUp: () -> Unit
 ) {
     when (challenge) {
-        AlarmChallenge.NONE -> onSolved()
+        AlarmChallenge.NONE -> LaunchedEffect(Unit) { onSolved() }
         AlarmChallenge.MATH -> MathChallenge(onSolved, onGiveUp)
         AlarmChallenge.SHAKE -> ShakeChallenge(onSolved, onGiveUp)
         AlarmChallenge.TYPE -> TypingChallenge(onSolved, onGiveUp)
@@ -80,31 +110,34 @@ private fun MathChallenge(onSolved: () -> Unit, onGiveUp: () -> Unit) {
     val answer = remember { a + b * c }
     var entry by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
+    val haptic = LocalHapticFeedback.current
 
     ChallengeDialog(
-        title = "Solve to dismiss",
+        title = "Solve to stop",
         onGiveUp = onGiveUp,
         confirmEnabled = entry.isNotBlank(),
         onConfirm = {
-            if (entry.trim().toIntOrNull() == answer) onSolved() else {
+            if (entry.toIntOrNull() == answer) onSolved() else {
                 wrong = true
                 entry = ""
+                haptic.performHapticFeedback(HapticFeedbackType.Reject)
+            }
+        },
+    ) {
+        // Keys to hit with one eye open. The question mark becomes the answer as it is typed.
+        KeypadBlock(
+            canType = entry.length < 4, onType = { entry = (entry + it).take(4); wrong = false },
+            canDelete = entry.isNotEmpty(), onDelete = { entry = entry.dropLast(1) },
+        ) { modifier ->
+            Tile(if (wrong) colorScheme.errorContainer else colorScheme.primary, modifier.motionShakeWhen(wrong), cap = NestedCorner) {
+                val ink = if (wrong) colorScheme.onErrorContainer else colorScheme.onPrimary
+                val style = typography.headlineMedium.copy(fontFamily = MotionFonts.feldman(weight = 700, round = 200f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("$a + $b × $c = ", style = style, color = ink)
+                    MotionRollingText(entry.ifEmpty { "?" }, style = style, color = ink)
+                }
             }
         }
-    ) {
-        Text("$a + $b × $c = ?", style = typography.headlineMedium)
-        Spacer(Modifier.height(16.dp))
-        OutlinedTextField(
-            value = entry,
-            onValueChange = { entry = it.filter(Char::isDigit); wrong = false },
-            singleLine = true,
-            isError = wrong,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            supportingText = if (wrong) {
-                { Text("Not quite — try again", color = colorScheme.error) }
-            } else null,
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }
 
@@ -113,20 +146,26 @@ private fun TypingChallenge(onSolved: () -> Unit, onGiveUp: () -> Unit) {
     val phrase = remember { TYPING_PHRASES.random() }
     var entry by remember { mutableStateOf("") }
     val matches = entry.trim().equals(phrase, ignoreCase = true)
+    val focus = remember { FocusRequester() }
 
     ChallengeDialog(
-        title = "Type to dismiss",
+        title = "Type to stop",
         onGiveUp = onGiveUp,
         confirmEnabled = matches,
         onConfirm = onSolved
     ) {
-        Text(phrase, style = typography.headlineSmall)
+        LaunchedEffect(Unit) { focus.requestFocus() }
+        WakingPhrase(phrase, entry.trimStart())
         Spacer(Modifier.height(16.dp))
-        OutlinedTextField(
+        MotionTextField(
             value = entry,
             onValueChange = { entry = it },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
+            label = "Your words",
+            done = matches,
+            corner = NestedCorner, colors = dialogFieldColors(),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { if (matches) onSolved() }),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus)
         )
     }
 }
@@ -164,23 +203,63 @@ private fun ShakeChallenge(onSolved: () -> Unit, onGiveUp: () -> Unit) {
         onDispose { manager?.unregisterListener(listener) }
     }
 
-    if (shakes >= SHAKES_REQUIRED) onSolved()
+    val haptic = LocalHapticFeedback.current
+    val level = rememberMotionLevel()
+    // The shape is thrown about with the phone.
+    val jolt = remember { Animatable(0f) }
+    LaunchedEffect(shakes) {
+        if (shakes >= SHAKES_REQUIRED) { onSolved(); return@LaunchedEffect }
+        if (shakes == 0) return@LaunchedEffect
+        haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        if (level < MotionLevel.MEDIUM) return@LaunchedEffect
+        jolt.snapTo(if (shakes % 2 == 0) 1f else -1f)
+        jolt.animateTo(0f, spring(0.25f, 500f))
+    }
 
     ChallengeDialog(
-        title = "Shake to dismiss",
+        title = "Shake to stop",
         onGiveUp = onGiveUp,
         confirmEnabled = false,
         onConfirm = {}
     ) {
-        Text(
-            "${(SHAKES_REQUIRED - shakes).coerceAtLeast(0)} to go",
-            style = typography.headlineMedium
-        )
-        Spacer(Modifier.height(16.dp))
-        LinearProgressIndicator(
-            progress = { shakes.toFloat() / SHAKES_REQUIRED },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // Fills up as the shakes add up.
+        MotionShapeFill(
+            shakes.toFloat() / SHAKES_REQUIRED, size = 176.dp, doneShape = ClockShapes.Cookie,
+            modifier = Modifier.padding(8.dp).graphicsLayer {
+                translationX = jolt.value * 22.dp.toPx()
+                rotationZ = jolt.value * 14f
+            },
+        ) {
+            val to = (SHAKES_REQUIRED - shakes).coerceAtLeast(0)
+            MotionRollingText(
+                "$to", Modifier.semantics { contentDescription = "$to to go" }, up = false,
+                style = typography.displayMedium, fontWeight = FontWeight.Bold,
+                // The number sits in the middle, under water from halfway on.
+                color = if (shakes * 2 > SHAKES_REQUIRED) colorScheme.onPrimary else colorScheme.onPrimaryContainer,
+            )
+        }
+    }
+}
+
+/** The words to type, each letter waking up as it is typed. */
+@Composable
+private fun WakingPhrase(phrase: String, typed: String) {
+    val level = rememberMotionLevel()
+    val right = phrase.zip(typed).takeWhile { (a, b) -> a.equals(b, ignoreCase = true) }.size
+    Row(Modifier.clearAndSetSemantics { text = AnnotatedString(phrase) }) {
+        phrase.forEachIndexed { i, letter ->
+            val awake by animateFloatAsState(if (i < right) 1f else 0f, MotionArrivalDefaults.pop(level), label = "letterAwake")
+            Text(
+                letter.toString(), style = typography.headlineSmall, fontWeight = FontWeight.Bold,
+                color = lerp(colorScheme.onSurface.copy(alpha = 0.8f), colorScheme.primary, awake.coerceIn(0f, 1f)),
+                modifier = Modifier.graphicsLayer {
+                    translationY = -awake * 5.dp.toPx()
+                    val s = 1f + awake * 0.08f
+                    scaleX = s
+                    scaleY = s
+                },
+            )
+        }
     }
 }
 
@@ -191,23 +270,11 @@ private fun ChallengeDialog(
     confirmEnabled: Boolean,
     onConfirm: () -> Unit,
     content: @Composable () -> Unit
+) = ClockDialog(
+    // Not dismissible by tapping outside; the whole point is that it must be completed. Back
+    // returns to the ringing screen, like the button.
+    onGiveUp, title.takeIf { LocalConfiguration.current.screenHeightDp >= 480 }, "Stop", onConfirm = onConfirm, enabled = confirmEnabled, dismiss = "Back", dismissOnConfirm = false,
+    properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false),
 ) {
-    AlertDialog(
-        // Not dismissible by tapping outside; the whole point is that it must be completed.
-        onDismissRequest = {},
-        title = { Text(title) },
-        text = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.fillMaxWidth()
-            ) { content() }
-        },
-        confirmButton = {
-            TextButton(onClick = onConfirm, enabled = confirmEnabled) { Text("Dismiss") }
-        },
-        dismissButton = {
-            TextButton(onClick = onGiveUp) { Text("Back") }
-        }
-    )
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { content() }
 }

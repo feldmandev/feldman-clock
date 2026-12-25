@@ -1,14 +1,15 @@
 package com.feldman.clock.ui.settings.pages
 
-import android.os.Build
+import com.feldman.clock.ui.settings.SettingsScaffold
+import com.feldman.clock.ui.settings.MotionLevelPreview
+import com.feldman.clock.ui.components.Choices
+import com.feldman.clock.ui.components.ColorChoices
+import com.feldman.clock.ui.components.IconChoices
+import com.feldman.clock.ui.components.WallpaperChoice
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,15 +21,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.feldman.clock.R
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.motion.MotionLevel
-import com.feldman.motion.MotionScaffold
 import com.feldman.motion.MotionSectionDefaults
-import com.feldman.motion.MotionDynamicColorSwatch
-import com.feldman.motion.MotionSymbols
 import com.feldman.motion.MotionThemeRepository
 import com.feldman.motion.isMotionDarkTheme
-import com.feldman.motion.rememberSymbolPainter
 import com.feldman.motion.MotionThemeDefaults
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -64,62 +60,26 @@ fun AppearanceSettingsPage(
     val motionLevel by themeRepository.motionLevel.collectAsState(initial = initial.motionLevel)
     val expressiveDesign by themeRepository.expressiveDesign.collectAsState(initial = initial.expressiveDesign)
     val useDark = isMotionDarkTheme()
-    val dynamicColorSeed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (useDark) dynamicDarkColorScheme(context).primary else dynamicLightColorScheme(context).primary
-    } else {
-        colorScheme.primary
-    }
 
-    MotionScaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            SettingsTopBar(
-                title = "Appearance",
-                chromeColor = SettingsCategoryColor.THEME.container(useDark),
-                onBack = if (isTab) null else onBack
-            )
-        }
-    ) {
+    SettingsScaffold("Appearance", if (isTab) null else onBack, SettingsCategoryColor.THEME) {
         Title("Theme mode")
-        Section {
-            val options = listOf(
-                Triple(0, "System", R.drawable.ic_brightness_auto),
-                Triple(1, "Light", R.drawable.ic_light_mode),
-                Triple(2, "Dark", R.drawable.ic_dark_mode)
-            )
-
-            options.forEach { (id, label, icon) ->
-                ChoiceItem(
-                    key = id,
-                    title = label,
-                    icon = painterResource(icon),
-                    selected = themeMode == id,
-                    containerColor = if (themeMode == id) colorScheme.primary else colorScheme.surfaceVariant,
-                    onClick = { scope.launch { themeRepository.setThemeMode(id) } }
-                )
-            }
+        Item {
+            IconChoices(listOf("System" to "brightness_auto", "Light" to "light_mode", "Dark" to "dark_mode"), themeMode.coerceIn(0, 2), { mode ->
+                scope.launch { themeRepository.setThemeMode(mode) }
+            })
         }
 
         Title("Theme color")
-        Section {
-            ColorPickerItem(
-                colors = MotionThemeDefaults.SeedColors.map { pair -> if (useDark) pair.dark else pair.light },
-                selectedIndex = if (dynamicColor) -1 else themeColor,
-                onSelected = { index ->
-                    scope.launch {
-                        themeRepository.setThemeColor(index)
-                        themeRepository.setDynamicColor(false)
-                    }
-                },
-                dynamicColor = MotionDynamicColorSwatch(
-                    color = dynamicColorSeed,
-                    selected = dynamicColor,
-                    onSelected = {
-                        scope.launch { themeRepository.setDynamicColor(true) }
-                    },
-                    icon = rememberSymbolPainter(MotionSymbols.ic_hdr_auto),
-                ),
-            )
+        Item {
+            WallpaperChoice(dynamicColor) { scope.launch { themeRepository.setDynamicColor(true) } }
+        }
+        Item {
+            ColorChoices(MotionThemeDefaults.SeedColors.map { if (useDark) it.dark else it.light }, if (dynamicColor) -1 else themeColor, { index ->
+                scope.launch {
+                    themeRepository.setThemeColor(index)
+                    themeRepository.setDynamicColor(false)
+                }
+            })
         }
 
         Title("Design")
@@ -139,23 +99,10 @@ fun AppearanceSettingsPage(
         }
 
         Title("Motion")
-        Section {
-            val options = listOf(
-                Triple(MotionLevel.NONE, "None", R.drawable.ic_stop_circle),
-                Triple(MotionLevel.LOW, "Low", R.drawable.ic_trail_length_short),
-                Triple(MotionLevel.MEDIUM, "Medium", R.drawable.ic_trail_length_medium),
-                Triple(MotionLevel.HIGH, "High", R.drawable.ic_trail_length)
-            )
-
-            options.forEach { (level, label, icon) ->
-                ChoiceItem(
-                    key = level.id,
-                    title = label,
-                    selected = motionLevel == level,
-                    icon = painterResource(icon),
-                    containerColor = if (motionLevel == level) colorScheme.primary else colorScheme.surfaceVariant,
-                    onClick = { scope.launch { themeRepository.setMotionLevel(level) } }
-                )
+        val levels = listOf(MotionLevel.NONE, MotionLevel.LOW, MotionLevel.MEDIUM, MotionLevel.HIGH)
+        Item {
+            Choices(listOf("None", "Low", "Medium", "High"), levels.indexOf(motionLevel), { scope.launch { themeRepository.setMotionLevel(levels[it]) } }) { index, ink, chosen ->
+                MotionLevelPreview(levels[index], ink, chosen)
             }
         }
 

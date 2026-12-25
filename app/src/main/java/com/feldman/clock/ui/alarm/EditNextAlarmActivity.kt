@@ -42,6 +42,7 @@ import com.feldman.clock.app.integration.HandleApiCalls
 import com.feldman.clock.core.storage.provider.Alarm
 import com.feldman.clock.core.storage.provider.AlarmInstance
 import com.feldman.clock.alarmui.ClockAlarmListContent
+import com.feldman.clock.ui.components.AlarmTimeDialog
 import com.feldman.motion.MotionTheme
 import com.feldman.motion.MotionBottomSheetBackdropScope
 import com.feldman.motion.MotionBottomSheetEffects
@@ -99,7 +100,7 @@ class EditNextAlarmActivity : ComponentActivity() {
 
             setContent {
                 MotionTheme {
-                    KeyboardFirstTimePickerDialog(
+                    AlarmTimeDialog(
                         title = if (alarm == null) "New alarm" else "Edit alarm time",
                         initialHour = alarm?.hour ?: now.get(Calendar.HOUR_OF_DAY),
                         initialMinute = alarm?.minutes ?: now.get(Calendar.MINUTE),

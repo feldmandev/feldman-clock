@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import com.feldman.clock.app.ClockApplication
@@ -21,8 +22,10 @@ import com.feldman.clock.ui.settings.pages.ClockSettingsPage
 import com.feldman.clock.ui.settings.pages.NotificationSettingsPage
 import com.feldman.clock.ui.settings.pages.StopwatchSettingsPage
 import com.feldman.clock.ui.settings.pages.SettingsOverviewPage
+import com.feldman.clock.ui.components.ClockShapes
 import com.feldman.motion.MotionDest
 import com.feldman.motion.MotionNavigator
+import com.feldman.motion.MotionPageTransition
 import com.feldman.motion.MotionPaneType
 import com.feldman.clock.ui.settings.pages.AppearanceSettingsPage
 import com.feldman.clock.ui.settings.pages.WidgetsSettingsPage
@@ -31,11 +34,10 @@ import com.feldman.clock.ui.settings.pages.WorldClockSettingsPage
 import com.feldman.clock.ui.stopwatch.StopwatchScreen
 import com.feldman.clock.ui.timer.ExpiredTimersScreen
 import com.feldman.clock.ui.timer.TimerScreen
-import com.feldman.clock.ui.onboarding.SetupExactAlarmPage
-import com.feldman.clock.ui.onboarding.SetupDonePage
+import com.feldman.clock.ui.onboarding.SetupColors
 import com.feldman.clock.ui.onboarding.SetupFullScreenAlarmPage
+import com.feldman.clock.ui.onboarding.SetupNeeds
 import com.feldman.clock.ui.onboarding.SetupNotificationPage
-import com.feldman.clock.ui.onboarding.SetupOverlayPage
 import com.feldman.clock.ui.onboarding.SetupWelcomePage
 import kotlinx.serialization.Serializable
 
@@ -45,11 +47,20 @@ import com.feldman.clock.ui.LocalActivityIntent
 import com.feldman.clock.ui.alarm.AlarmScreen
 import kotlinx.parcelize.Parcelize
 
+/** Where to go on after the app was closed in the middle: 0 welcome, 1 notifications, 4 full-screen alarms. */
 private fun saveSetupStep(context: Context, step: Int) {
     ClockApplication.getDefaultSharedPreferences(context).edit {
         putInt("setup_step", step)
     }
 }
+
+/** How many steps there were to begin with, so granting one does not renumber the rest. */
+private fun saveSetupSteps(context: Context, steps: Int) {
+    ClockApplication.getDefaultSharedPreferences(context).edit { putInt("setup_steps", steps) }
+}
+
+private fun setupSteps(context: Context): Int =
+    ClockApplication.getDefaultSharedPreferences(context).getInt("setup_steps", 1).coerceAtLeast(1)
 
 private fun finishSetup(context: Context) {
     ClockApplication.getDefaultSharedPreferences(context).edit {
@@ -76,7 +87,6 @@ sealed interface Dest : MotionDest {
         override val label = "Welcome"
         override val filledIcon = 0
         override val outlineIcon = 0
-        override val showFab = false
 
         @Composable
         override fun Content(
@@ -86,9 +96,16 @@ sealed interface Dest : MotionDest {
             onFabAction: ((() -> Unit) -> Unit) -> Unit
         ) {
             val context = LocalContext.current
-            SetupWelcomePage {
-                saveSetupStep(context, 1)
-                onNavigate(SetupNotifications)
+            // Read once: an answer given on a later page must not change this one on the way back.
+            val notifications = rememberSaveable { SetupNeeds.notifications(context) }
+            val fullScreen = rememberSaveable { SetupNeeds.fullScreen(context) }
+            SetupWelcomePage(last = !notifications && !fullScreen) {
+                saveSetupSteps(context, (if (notifications) 1 else 0) + (if (fullScreen) 1 else 0))
+                when {
+                    notifications -> { saveSetupStep(context, 1); onNavigate(SetupNotifications) }
+                    fullScreen -> { saveSetupStep(context, 4); onNavigate(SetupFullScreenAlarms) }
+                    else -> { finishSetup(context); onNavigate(Alarm, resetStack = true) }
+                }
             }
         }
     }
@@ -100,7 +117,7 @@ sealed interface Dest : MotionDest {
         override val label = "Notifications"
         override val filledIcon = 0
         override val outlineIcon = 0
-        override val showFab = false
+        override val transition get() = MotionPageTransition.Reveal(ClockShapes.Cookie, SetupColors.notifications)
 
         @Composable
         override fun Content(
@@ -111,9 +128,16 @@ sealed interface Dest : MotionDest {
         ) {
             val context = LocalContext.current
             SetupNotificationPage(
+                step = 1,
+                steps = setupSteps(context),
                 onNext = {
-                    saveSetupStep(context, 2)
-                    onNavigate(SetupExactAlarms)
+                    if (SetupNeeds.fullScreen(context)) {
+                        saveSetupStep(context, 4)
+                        onNavigate(SetupFullScreenAlarms)
+                    } else {
+                        finishSetup(context)
+                        onNavigate(Alarm, resetStack = true)
+                    }
                 },
                 onBack = {
                     saveSetupStep(context, 0)
@@ -125,72 +149,12 @@ sealed interface Dest : MotionDest {
 
     @Parcelize
     @Serializable
-    data object SetupExactAlarms : Dest {
-        override val parent: MotionDest = SetupNotifications
-        override val label = "Exact alarms"
-        override val filledIcon = 0
-        override val outlineIcon = 0
-        override val showFab = false
-
-        @Composable
-        override fun Content(
-            onNavigate: MotionNavigator,
-            onBack: () -> Unit,
-            searchQuery: String,
-            onFabAction: ((() -> Unit) -> Unit) -> Unit
-        ) {
-            val context = LocalContext.current
-            SetupExactAlarmPage(
-                onNext = {
-                    saveSetupStep(context, 3)
-                    onNavigate(SetupOverlay)
-                },
-                onBack = {
-                    saveSetupStep(context, 1)
-                    onBack()
-                }
-            )
-        }
-    }
-
-    @Parcelize
-    @Serializable
-    data object SetupOverlay : Dest {
-        override val parent: MotionDest = SetupExactAlarms
-        override val label = "Standby mode"
-        override val filledIcon = 0
-        override val outlineIcon = 0
-        override val showFab = false
-
-        @Composable
-        override fun Content(
-            onNavigate: MotionNavigator,
-            onBack: () -> Unit,
-            searchQuery: String,
-            onFabAction: ((() -> Unit) -> Unit) -> Unit
-        ) {
-            val context = LocalContext.current
-            SetupOverlayPage(
-                onNext = {
-                    saveSetupStep(context, 4)
-                    onNavigate(SetupFullScreenAlarms)
-                },
-                onBack = {
-                    saveSetupStep(context, 2)
-                    onBack()
-                }
-            )
-        }
-    }
-
-    @Parcelize
-    @Serializable
     data object SetupFullScreenAlarms : Dest {
-        override val parent: MotionDest = SetupOverlay
+        override val parent: MotionDest = SetupWelcome
         override val label = "Full-screen alarms"
         override val filledIcon = 0
         override val outlineIcon = 0
-        override val showFab = false
+        override val transition get() = MotionPageTransition.Reveal(ClockShapes.Cloud, SetupColors.fullScreen)
 
         @Composable
         override fun Content(
@@ -200,43 +164,16 @@ sealed interface Dest : MotionDest {
             onFabAction: ((() -> Unit) -> Unit) -> Unit
         ) {
             val context = LocalContext.current
+            val steps = setupSteps(context)
             SetupFullScreenAlarmPage(
+                step = steps,
+                steps = steps,
                 onNext = {
-                    saveSetupStep(context, 5)
-                    onNavigate(SetupDone)
-                },
-                onBack = {
-                    saveSetupStep(context, 3)
-                    onBack()
-                }
-            )
-        }
-    }
-
-    @Parcelize
-    @Serializable
-    data object SetupDone : Dest {
-        override val parent: MotionDest = SetupFullScreenAlarms
-        override val label = "Done"
-        override val filledIcon = 0
-        override val outlineIcon = 0
-        override val showFab = false
-
-        @Composable
-        override fun Content(
-            onNavigate: MotionNavigator,
-            onBack: () -> Unit,
-            searchQuery: String,
-            onFabAction: ((() -> Unit) -> Unit) -> Unit
-        ) {
-            val context = LocalContext.current
-            SetupDonePage(
-                onDone = {
                     finishSetup(context)
                     onNavigate(Alarm, resetStack = true)
                 },
                 onBack = {
-                    saveSetupStep(context, 4)
+                    saveSetupStep(context, steps - 1)
                     onBack()
                 }
             )
@@ -253,6 +190,8 @@ sealed interface Dest : MotionDest {
         override val animatedIcon = R.drawable.ic_tab_alarm_avd
         override val showFab = true
         override val fabIcon = R.drawable.ic_add
+        /** The end of setup: the app bursts out of the button that finished it. */
+        override val transition get() = if (SetupColors.justDone) MotionPageTransition.Reveal() else null
 
         @Composable
         override fun Content(
@@ -658,11 +597,7 @@ sealed interface Dest : MotionDest {
             searchQuery: String,
             onFabAction: ((() -> Unit) -> Unit) -> Unit
         ) {
-            ExpiredTimersScreen(
-                onNavigate = { onNavigate(it) },
-                onBack = onBack,
-                isTab = false
-            )
+            ExpiredTimersScreen(onBack = onBack)
         }
     }
 
@@ -702,10 +637,7 @@ sealed interface Dest : MotionDest {
 val destinations: List<MotionDest> = listOf(
     Dest.SetupWelcome,
     Dest.SetupNotifications,
-    Dest.SetupExactAlarms,
-    Dest.SetupOverlay,
     Dest.SetupFullScreenAlarms,
-    Dest.SetupDone,
     Dest.Alarm,
     Dest.AlarmEditor(0),
     Dest.Clock,

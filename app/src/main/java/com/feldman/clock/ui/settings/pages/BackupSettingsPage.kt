@@ -1,5 +1,7 @@
 package com.feldman.clock.ui.settings.pages
 
+import com.feldman.clock.ui.components.ClockDialog
+import com.feldman.clock.ui.settings.SettingsScaffold
 import com.feldman.clock.R
 
 import android.net.Uri
@@ -7,11 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,9 +22,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.feldman.clock.core.storage.ClockBackup
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.settings.SettingsTopBar
-import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.MotionScaffold
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -71,16 +66,7 @@ fun BackupSettingsPage(
         ActivityResultContracts.OpenDocument()
     ) { uri -> pendingRestore = uri }
 
-    MotionScaffold(
-        topBar = {
-            SettingsTopBar(
-                title = "Backup & Restore",
-                chromeColor = SettingsCategoryColor.ABOUT.container(isDarkTheme()),
-                onBack = if (isTab) null else onBack
-            )
-        }
-    ) {
-        Title("Backup")
+    SettingsScaffold("Backup", if (isTab) null else onBack, SettingsCategoryColor.ABOUT) {
         Section {
             PageItem(
                 title = "Export to file",
@@ -100,42 +86,30 @@ fun BackupSettingsPage(
     }
 
     pendingRestore?.let { uri ->
-        AlertDialog(
-            onDismissRequest = { pendingRestore = null },
-            title = { Text("Restore backup?") },
-            text = {
-                Text(
-                    "Every alarm, timer, city and setting currently in Clock will be replaced " +
-                        "by the contents of this file. This cannot be undone."
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingRestore = null
-                    scope.launch {
-                        val message = withContext(Dispatchers.IO) {
-                            runCatching {
-                                context.contentResolver.openInputStream(uri)?.use {
-                                    ClockBackup.import(context, it)
-                                } ?: error("Could not open the file")
-                            }.fold(
-                                onSuccess = { result ->
-                                    when (result) {
-                                        is ClockBackup.Result.Success ->
-                                            "Restored ${result.alarmCount} alarms"
-                                        is ClockBackup.Result.Failure -> result.message
-                                    }
-                                },
-                                onFailure = { it.message ?: "Restore failed" }
-                            )
-                        }
-                        showSnackbar(message)
-                    }
-                }) { Text("Restore", color = colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingRestore = null }) { Text("Cancel") }
+        ClockDialog(
+            { pendingRestore = null }, "Restore backup?", "Restore",
+            text = "Every alarm, timer, city and setting currently in Clock will be replaced by the contents of this file. This cannot be undone.",
+            onConfirm = {
+            scope.launch {
+                val message = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use {
+                            ClockBackup.import(context, it)
+                        } ?: error("Could not open the file")
+                    }.fold(
+                        onSuccess = { result ->
+                            when (result) {
+                                is ClockBackup.Result.Success ->
+                                    "Restored ${result.alarmCount} alarms"
+                                is ClockBackup.Result.Failure -> result.message
+                            }
+                        },
+                        onFailure = { it.message ?: "Restore failed" }
+                    )
+                }
+                showSnackbar(message)
             }
+            },
         )
     }
 }

@@ -1,12 +1,7 @@
 package com.feldman.clock.ui.settings
 
-import com.feldman.clock.R
 
-import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.feldman.clock.app.navigation.Dest
-import com.feldman.clock.ui.theme.isDarkTheme
 
 internal enum class SettingsCategoryColor(
     private val darkContainer: Long,
@@ -26,23 +21,4 @@ internal enum class SettingsCategoryColor(
 
     fun container(isDark: Boolean): Color = Color(if (isDark) darkContainer else lightContainer)
     fun content(isDark: Boolean): Color = Color(if (isDark) darkContent else lightContent)
-}
-
-@Composable
-internal fun settingsChromeColor(destination: Dest): Color? {
-    val isDark = isDarkTheme()
-    return when (destination) {
-        Dest.Settings -> colorScheme.surfaceVariant
-        Dest.SettingsAppearance -> SettingsCategoryColor.THEME.container(isDark)
-        Dest.SettingsAlarms -> SettingsCategoryColor.ALARM.container(isDark)
-        Dest.SettingsTimers -> SettingsCategoryColor.TIMER.container(isDark)
-        Dest.SettingsStopwatch -> SettingsCategoryColor.STOPWATCH.container(isDark)
-        Dest.SettingsWorldClock -> SettingsCategoryColor.WORD_CLOCK.container(isDark)
-        Dest.SettingsClock -> SettingsCategoryColor.CLOCK.container(isDark)
-        Dest.SettingsNotifications -> SettingsCategoryColor.NOTIFICATIONS.container(isDark)
-        Dest.StandbySettings -> SettingsCategoryColor.STANDBY.container(isDark)
-        Dest.SettingsAbout -> SettingsCategoryColor.ABOUT.container(isDark)
-        Dest.SettingsWidgets -> colorScheme.surfaceVariant
-        else -> null
-    }
 }

@@ -4,8 +4,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.feldman.clock.R
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
@@ -16,10 +16,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.ProvidableCompositionLocal
@@ -58,19 +56,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.Dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import com.feldman.clock.core.util.NotificationPermissionHelper
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import com.feldman.motion.MotionDest
@@ -290,7 +281,6 @@ fun ClockApp(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var onFabClick: (() -> Unit)? by remember { mutableStateOf(null) }
-    var showPermissionDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(intent) {
         if (intent != null) {
@@ -326,63 +316,8 @@ fun ClockApp(
         }
     }
 
-    var hasPermission by remember { mutableStateOf(NotificationPermissionHelper.hasNotificationPermission(context)) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                hasPermission = NotificationPermissionHelper.hasNotificationPermission(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-    
-    LaunchedEffect(visibleDestination, hasPermission) {
-        showPermissionDialog = false
-    }
-
-    if (showPermissionDialog) {
-        AlertDialog(
-            onDismissRequest = { /* Non-dismissable */ },
-            title = { Text("Notification Permission Required") },
-            text = { 
-                Text(
-                    "Alarms and timers require notification permission to function properly.\n\n" +
-                    "Without this permission:\n" +
-                    "• Alarms won't ring when they're due\n" +
-                    "• Timers won't notify when they expire\n\n" +
-                    "Please grant notification permission in settings."
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        NotificationPermissionHelper.openNotificationSettings(context)
-                    }
-                ) {
-                    Text("Open Settings")
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        backStack.navigateTop(Dest.Clock)
-                    }
-                ) {
-                    Text("Go to Clock")
-                }
-            }
-        )
-    }
-
-
-    val fabExpandSource = rememberMotionExpandState().apply { cornerRadius = 16.dp }
+    val fabExpandSource = rememberMotionExpandState().apply { cornerRadius = 20.dp }
     val expressive = rememberMotionExpressiveDesign()
-    val fabEnabled = visibleDestination !in listOf(Dest.Alarm, Dest.Timer) || hasPermission
     val fabIcon = destination?.fabIcon
     val fabIconPainter = if (fabIcon == null || fabIcon == R.drawable.ic_add) {
         rememberMotionIconPainter(MotionIcons.Outlined.Add, MotionSymbolAxes(weight = 250, fill = 0f))
@@ -390,7 +325,6 @@ fun ClockApp(
         painterResource(fabIcon)
     }
     val fabContainerColor = when {
-        !fabEnabled -> MaterialTheme.colorScheme.surfaceVariant
         expressive -> MaterialTheme.colorScheme.tertiaryContainer
         else -> MaterialTheme.colorScheme.primaryContainer
     }
@@ -401,12 +335,10 @@ fun ClockApp(
         onFabClick?.let { click ->
             {
                 MotionFloatingToolbarDefaults.StandardFloatingActionButton(
-                    onClick = if (fabEnabled) click else ({}),
-                    modifier = Modifier.size(56.dp).motionExpandSource(fabExpandSource)
-                        .alpha(if (fabEnabled) 1f else 0.5f),
+                    onClick = click,
+                    modifier = Modifier.requiredSize(64.dp).motionExpandSource(fabExpandSource),
                     containerColor = fabContainerColor,
                     contentColor = when {
-                        !fabEnabled -> MaterialTheme.colorScheme.onSurfaceVariant
                         expressive -> MaterialTheme.colorScheme.onTertiaryContainer
                         else -> MaterialTheme.colorScheme.onPrimaryContainer
                     }
@@ -416,7 +348,7 @@ fun ClockApp(
                             painterResource(R.drawable.ic_play_arrow) else fabIconPainter,
                         contentDescription = destination?.fabContentDescription
                             ?: if (visibleDestination == SettingsDestination.Standby) "Preview" else "Add",
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier.size(32.dp)
                     )
                 }
             }

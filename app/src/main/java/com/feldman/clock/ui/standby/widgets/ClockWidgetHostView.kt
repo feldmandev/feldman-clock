@@ -1,5 +1,6 @@
 package com.feldman.clock.ui.standby.widgets
 
+import com.feldman.clock.ui.components.ClockDialog
 import com.feldman.clock.R
 
 import android.appwidget.AppWidgetHost
@@ -57,7 +58,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.zIndex
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -625,32 +625,12 @@ fun WidgetHostScreen(
     }
 
     if (showDeleteDialog.value != null) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog.value = null },
-            title = { Text("Delete Widget?") },
-            text = { Text("Are you sure you want to remove this widget?") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val widgetToDelete = showDeleteDialog.value
-                        if (widgetToDelete != null) {
-                            onDeleteWidget(widgetToDelete)
-                            if (editingWidgetId.value == widgetToDelete.appWidgetId) {
-                                editingWidgetId.value = null
-                            }
-                            showDeleteDialog.value = null
-                        }
-                    }
-                ) {
-                    Text("Delete")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog.value = null }) {
-                    Text("Cancel")
-                }
+        ClockDialog({ showDeleteDialog.value = null }, "Remove widget?", "Remove", icon = "delete", onConfirm = {
+            showDeleteDialog.value?.let {
+                onDeleteWidget(it)
+                if (editingWidgetId.value == it.appWidgetId) editingWidgetId.value = null
             }
-        )
+        })
     }
 
     Scaffold(

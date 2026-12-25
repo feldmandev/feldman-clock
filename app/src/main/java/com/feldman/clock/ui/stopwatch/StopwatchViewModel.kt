@@ -31,7 +31,7 @@ class StopwatchViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(StopwatchState(
         totalTimeInMillis = currentStopwatch.totalTime,
         status = currentStopwatch.state,
-        laps = dataModel.laps
+        laps = dataModel.laps.toList()
     ))
     val uiState: StateFlow<StopwatchState> = _uiState.asStateFlow()
 
@@ -47,7 +47,7 @@ class StopwatchViewModel : ViewModel() {
         }
 
         override fun lapAdded(lap: Lap) {
-            val currentLaps = dataModel.laps // Get fresh list from DataModel
+            val currentLaps = dataModel.laps.toList() // The model hands out its own live list
             _uiState.value = _uiState.value.copy(laps = currentLaps)
         }
     }
@@ -56,7 +56,7 @@ class StopwatchViewModel : ViewModel() {
         dataModel.addStopwatchListener(listener)
         // sync initial state
         currentStopwatch = dataModel.stopwatch
-        _uiState.value = _uiState.value.copy(laps = dataModel.laps)
+        _uiState.value = _uiState.value.copy(laps = dataModel.laps.toList())
         manageTicker()
     }
     

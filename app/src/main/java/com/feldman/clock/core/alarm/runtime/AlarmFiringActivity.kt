@@ -16,25 +16,38 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.feldman.clock.core.storage.provider.AlarmInstance
+import com.feldman.clock.core.storage.provider.ClockContract
+import com.feldman.clock.core.util.AlarmUtils
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
 import com.feldman.clock.core.alarm.AlarmChallenge
 import com.feldman.clock.core.alarm.AlarmChallengePrefs
 import com.feldman.clock.core.alarm.AlarmSnoozePolicy
 import com.feldman.clock.ui.alarm.AlarmChallengeGate
 import com.feldman.clock.ui.alarm.AlarmFiringScreen
+import com.feldman.clock.ui.alarm.AlarmOutcome
 import com.feldman.motion.MotionTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class AlarmFiringActivity : ComponentActivity() {
 
     private var alarmInstance: AlarmInstance? = null
+
+    /** How the alarm on screen ended, once it has. The alarm itself is already done by then. */
+    private var outcome by mutableStateOf<AlarmOutcome?>(null)
+    private var closing: Job? = null
     private var serviceBound = false
     private var connection: ServiceConnection? = null
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
+            // Stopped or snoozed here: the screen says so for a moment, then closes itself.
+            if (outcome != null) return
             // When one alarm takes over from another, the first one ending must not close the
             // second one's screen.
             val current = alarmInstance?.mId
@@ -80,6 +93,9 @@ class AlarmFiringActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent) {
         val instanceId = AlarmInstance.getId(intent.data!!)
         alarmInstance = AlarmInstance.getInstance(contentResolver, instanceId)
+        // The next alarm takes the screen over from the end of the last one.
+        closing?.cancel()
+        outcome = null
 
         if (alarmInstance == null) {
             finish()
@@ -119,10 +135,12 @@ class AlarmFiringActivity : ComponentActivity() {
                     onDismiss = {
                         if (challenge == AlarmChallenge.NONE) dismiss()
                         else pendingAction = PendingAction.DISMISS
-                    }
+                    },
+                    outcome = outcome,
+                    onLeft = ::finish,
                 )
 
-                pendingAction?.let { action ->
+                pendingAction?.takeIf { outcome == null }?.let { action ->
                     AlarmChallengeGate(
                         challenge = challenge,
                         onSolved = {
@@ -156,17 +174,30 @@ class AlarmFiringActivity : ComponentActivity() {
 
     private fun snooze() {
         val instance = alarmInstance ?: return
+        if (outcome != null) return
         AlarmChallengePrefs.recordSnooze(this, instance.mId)
         AlarmStateManager.setSnoozeState(this, instance, false)
-        finish()
+        // With no snooze length set, snoozing stops the alarm.
+        end(if (instance.mAlarmState != ClockContract.InstancesColumns.SNOOZE_STATE) AlarmOutcome.Stopped
+            else AlarmOutcome.Snoozed(AlarmUtils.getFormattedTime(this, instance.alarmTime)))
     }
 
     private fun dismiss() {
         val instance = alarmInstance ?: return
+        if (outcome != null) return
         // The tally is scoped to this firing, so it goes away with it.
         AlarmChallengePrefs.clearSnoozeCount(this, instance.mId)
         AlarmStateManager.deleteInstanceAndUpdateParent(this, instance)
-        finish()
+        end(AlarmOutcome.Stopped)
+    }
+
+    /** The alarm is over; shows [how] and closes, even if the screen went off and nothing is drawn. */
+    private fun end(how: AlarmOutcome) {
+        outcome = how
+        closing = lifecycleScope.launch {
+            delay(1500)
+            finish()
+        }
     }
 
     private fun bindAlarmService() {

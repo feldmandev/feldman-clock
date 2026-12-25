@@ -1,11 +1,12 @@
 package com.feldman.clock.ui.settings.pages
 
+import com.feldman.clock.ui.settings.ChoiceItem
+import com.feldman.clock.ui.settings.SettingsScaffold
 import com.feldman.clock.R
 
 import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -18,11 +19,8 @@ import androidx.compose.ui.unit.dp
 import com.feldman.clock.settings.PreferencesDefaultValues
 import com.feldman.clock.settings.PreferencesKeys
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.settings.rememberBooleanPreference
 import com.feldman.clock.ui.settings.rememberStringPreference
-import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.MotionScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,15 +58,7 @@ fun NotificationSettingsPage(
         else -> "30"
     }
 
-    MotionScaffold(
-        topBar = {
-            SettingsTopBar(
-                title = "Notifications Settings",
-                chromeColor = SettingsCategoryColor.NOTIFICATIONS.container(isDarkTheme()),
-                onBack = if (isTab) null else onBack
-            )
-        }
-    ) {
+    SettingsScaffold("Notifications", if (isTab) null else onBack, SettingsCategoryColor.NOTIFICATIONS) {
         Title("Alarms")
         Section {
             SwitchItem(
@@ -77,7 +67,7 @@ fun NotificationSettingsPage(
                 checked = showUpcoming,
                 onCheckedChange = { showUpcoming = it }
             )
-            DropdownItem(
+            ChoiceItem(
                 label = "Reminder Time",
                 options = listOf("15 minutes", "30 minutes", "1 hour", "2 hours"),
                 selected = formatReminderTime(reminderTime),

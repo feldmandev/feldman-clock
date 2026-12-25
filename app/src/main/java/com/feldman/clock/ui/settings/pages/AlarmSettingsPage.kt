@@ -1,6 +1,7 @@
 package com.feldman.clock.ui.settings.pages
 
-import com.feldman.clock.R
+import com.feldman.clock.ui.settings.ChoiceItem
+import com.feldman.clock.ui.settings.SettingsScaffold
 
 import android.content.Intent
 import android.media.RingtoneManager
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -31,13 +31,11 @@ import com.feldman.clock.ui.alarm.AlarmDurationOptions
 import com.feldman.clock.ui.alarm.AlarmDurationOptions.labelFor
 import com.feldman.clock.ui.alarm.AlarmDurationOptions.valueFor
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.settings.rememberBooleanPreference
 import com.feldman.clock.ui.settings.rememberIntPreference
 import com.feldman.clock.ui.settings.rememberIntStringPreference
 import com.feldman.clock.ui.settings.rememberStringPreference
 import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.MotionScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,15 +94,7 @@ fun AlarmSettingsPage(
         else -> "0"
     }
 
-    MotionScaffold(
-        topBar = {
-            SettingsTopBar(
-                title = "Alarms Settings",
-                chromeColor = SettingsCategoryColor.ALARM.container(isDark),
-                onBack = if (isTab) null else onBack
-            )
-        }
-    ) {
+    SettingsScaffold("Alarms", if (isTab) null else onBack, SettingsCategoryColor.ALARM) {
         Title("Behavior")
         Section {
             SwitchItem(
@@ -121,7 +111,7 @@ fun AlarmSettingsPage(
 
         Title("Defaults for New Alarms")
         Section {
-            DropdownItem(
+            ChoiceItem(
                 label = "Snooze duration",
                 options = AlarmDurationOptions.Snooze.map { it.first },
                 selected = AlarmDurationOptions.Snooze.labelFor(defaultSnooze),
@@ -129,7 +119,7 @@ fun AlarmSettingsPage(
                     defaultSnooze = AlarmDurationOptions.Snooze.valueFor(it, defaultSnooze)
                 }
             )
-            DropdownItem(
+            ChoiceItem(
                 label = "Silence after",
                 options = AlarmDurationOptions.AutoSilence.map { it.first },
                 selected = AlarmDurationOptions.AutoSilence.labelFor(defaultAutoSilence),
@@ -138,7 +128,7 @@ fun AlarmSettingsPage(
                         AlarmDurationOptions.AutoSilence.valueFor(it, defaultAutoSilence)
                 }
             )
-            DropdownItem(
+            ChoiceItem(
                 label = "Increase volume gradually",
                 options = AlarmDurationOptions.Crescendo.map { it.first },
                 selected = AlarmDurationOptions.Crescendo.labelFor(defaultCrescendo),
@@ -169,13 +159,13 @@ fun AlarmSettingsPage(
 
         Title("Quick Actions")
         Section {
-            DropdownItem(
+            ChoiceItem(
                 label = "Flip Action",
                 options = actionOptions,
                 selected = actionIdToName(flipAction),
                 onSelected = { flipAction = actionNameToId(it) }
             )
-            DropdownItem(
+            ChoiceItem(
                 label = "Shake Action",
                 options = actionOptions,
                 selected = actionIdToName(shakeAction),

@@ -46,6 +46,10 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
     private val _alarms = MutableStateFlow<List<AlarmUi>>(emptyList())
     val alarms: StateFlow<List<AlarmUi>> = _alarms
 
+    private val _loaded = MutableStateFlow(false)
+    /** Whether [alarms] has been read; until then an empty list says nothing. */
+    val loaded: StateFlow<Boolean> = _loaded
+
     private val contentResolver = application.contentResolver
 
     // Observer for Alarm table changes (add/delete/update alarms)
@@ -115,6 +119,7 @@ class AlarmViewModel(application: Application) : AndroidViewModel(application) {
                         ringing = alarmInstances.any { it.mAlarmState == ClockContract.InstancesColumns.FIRED_STATE }
                     )
                 }
+                _loaded.value = true
             }
         }
     }

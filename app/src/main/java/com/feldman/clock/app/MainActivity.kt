@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.edit
 import com.feldman.clock.app.ClockApp
 import com.feldman.clock.app.navigation.Dest
+import com.feldman.clock.ui.onboarding.SetupNeeds
 import com.feldman.motion.MotionTheme
 
 class MainActivity : ComponentActivity() {
@@ -40,12 +41,10 @@ class MainActivity : ComponentActivity() {
                     }
 
                     val startDestination = if (prefs.getBoolean(KEY_IS_FIRST_LAUNCH, true)) {
-                        when (prefs.getInt("setup_step", 0).coerceIn(0, 5)) {
+                        when (prefs.getInt("setup_step", 0)) {
                             1 -> Dest.SetupNotifications
-                            2 -> Dest.SetupExactAlarms
-                            3 -> Dest.SetupOverlay
-                            4 -> Dest.SetupFullScreenAlarms
-                            5 -> Dest.SetupDone
+                            // 2, 3 and 5 were steps that are gone; whoever stopped there has one left at most.
+                            2, 3, 4, 5 -> if (SetupNeeds.fullScreen(this)) Dest.SetupFullScreenAlarms else Dest.SetupWelcome
                             else -> Dest.SetupWelcome
                         }
                     } else {

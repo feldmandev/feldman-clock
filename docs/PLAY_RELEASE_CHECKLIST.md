@@ -56,7 +56,7 @@ or link the raw file) and paste it into **App content → Privacy policy**.
 | **Foreground services** | `mediaPlayback` (alarm ringtone), `specialUse` (timer countdown, stopwatch). For `specialUse` Play requires a written justification — the manifest `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` values are the text to reuse. |
 | **`QUERY_ALL_PACKAGES`** | **Removed.** It was declared but never used. Do not re-add — Play restricts it to a narrow allowlist that a clock app does not qualify for. |
 | **Location** | Approximate only, optional, foreground only. No background location. |
-| **`SYSTEM_ALERT_WINDOW`** | ⚠️ Requested during onboarding but the app never creates an overlay window. See "Open items". |
+| **`SYSTEM_ALERT_WINDOW`** | ⚠️ Declared, but setup no longer asks for it and the app never creates an overlay window. See "Open items". |
 | **Ads** | None |
 | **Target audience** | Not directed at children |
 | **Government app** | No |
@@ -82,10 +82,10 @@ None of these exist in the repo yet:
 
 Things deliberately left alone, with the reasoning.
 
-- **`SYSTEM_ALERT_WINDOW`** — `SetupPage.kt` asks for it during onboarding, but the only use
-  is a `Settings.canDrawOverlays()` check; no overlay is ever created. The alarm screen works
-  via `USE_FULL_SCREEN_INTENT` + `showWhenLocked`. Dropping it would remove a sensitive
-  permission and an onboarding step, but that is a product decision, not a mechanical fix.
+- **`SYSTEM_ALERT_WINDOW`** — setup no longer asks for it, and no overlay is ever created. The
+  alarm screen works via `USE_FULL_SCREEN_INTENT` + `showWhenLocked`. The manifest still declares
+  it: dropping it would remove a sensitive permission, but someone who granted it may rely on
+  the background activity start it allows, so that is a product decision.
 - **APK size (~21 MB)** — about 19.6 MB is fonts arriving transitively from
   `io.github.feldmandev:motion`: `material_symbols_rounded.ttf` (14.7 MB) and
   `feldman_font.ttf` (4.9 MB). The resource shrinker keeps them because library code

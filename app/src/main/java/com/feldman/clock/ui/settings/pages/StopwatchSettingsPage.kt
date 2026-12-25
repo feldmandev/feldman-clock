@@ -1,9 +1,9 @@
 package com.feldman.clock.ui.settings.pages
 
-import com.feldman.clock.R
+import com.feldman.clock.ui.settings.ChoiceItem
+import com.feldman.clock.ui.settings.SettingsScaffold
 
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
@@ -14,10 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.feldman.clock.settings.PreferencesDefaultValues
 import com.feldman.clock.settings.PreferencesKeys
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.settings.rememberStringPreference
-import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.MotionScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,18 +41,10 @@ fun StopwatchSettingsPage(
         else -> "-1"
     }
 
-    MotionScaffold(
-        topBar = {
-            SettingsTopBar(
-                title = "Stopwatch Settings",
-                chromeColor = SettingsCategoryColor.STOPWATCH.container(isDarkTheme()),
-                onBack = if (isTab) null else onBack
-            )
-        }
-    ) {
+    SettingsScaffold("Stopwatch", if (isTab) null else onBack, SettingsCategoryColor.STOPWATCH) {
         Title("Behavior")
         Section {
-            DropdownItem(
+            ChoiceItem(
                 label = "Volume Buttons",
                 options = listOf("Change Volume", "Snooze", "Dismiss", "Do nothing"),
                 selected = formatVolumeBehavior(volumeButtons),

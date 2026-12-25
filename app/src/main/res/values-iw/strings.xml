@@ -22,7 +22,7 @@
     <string name="default_timer_ringtone_title" msgid="1370799536406862317">"הטיימר סיים"</string>
     <string name="alarm_tomorrow" msgid="131356848787643420">"מחר"</string>
     <string name="alarm_today" msgid="7873594221106531654">"היום"</string>
-    <string name="alarm_alert_dismiss_text" msgid="4942914605480888820">"שמענו אותך"</string>
+    <string name="alarm_alert_dismiss_text" msgid="4942914605480888820">"ביטול"</string>
     <string name="alarm_missed_title" msgid="3828345099754063392">"החמצת התראה"</string>
     <string name="alarm_missed_text" msgid="6585658367289194023">"<xliff:g id="ALARM_TIME">%1$s</xliff:g> ‏- <xliff:g id="ALARM_LABEL">%2$s</xliff:g>"</string>
     <string name="alarm_alert_snoozed_text" msgid="7064642998528766113">"מצב נודניק"</string>
@@ -115,7 +115,7 @@
     <string name="alarms_blocked_by_dnd" msgid="6089433757505898969">"המכשיר מוגדר למצב השתקה כוללת"</string>
     <string name="volume_button_setting_title" msgid="6937131248843413357">"לחצני עוצמת קול"</string>
     <string name="button_action_snooze">נודניק</string>
-    <string name="button_action_dismiss">שמענו אותך</string>
+    <string name="button_action_dismiss">ביטול</string>
     <string name="button_action_control_volume">שליטה בעוצמת הקול</string>
     <string name="button_action_nothing">שום דבר</string>
     <string name="label_description" msgid="8736179296142915727">"תווית"</string>

@@ -1,472 +1,318 @@
 package com.feldman.clock.ui.onboarding
 
 import android.Manifest
-import android.app.AlarmManager
 import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.MaterialTheme.typography
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.feldman.clock.R
-import com.feldman.motion.MotionShapesPhysicsModel
-import com.feldman.motion.MotionShapeSpec
-import com.feldman.motion.MotionShapes
-import com.feldman.motion.MotionButton
-import com.feldman.motion.MotionButtonDefaults
-import com.feldman.motion.MotionButtonState
+import com.feldman.clock.core.util.NotificationPermissionHelper
+import com.feldman.motion.MotionArrivalDefaults
+import com.feldman.motion.MotionArrivingText
+import com.feldman.motion.MotionBackButton
+import com.feldman.motion.MotionFloatingAction
+import com.feldman.motion.MotionFloatingActionEmphasis
+import com.feldman.motion.motionArrive
+import com.feldman.motion.rememberMotionLevel
+import com.feldman.motion.rememberMotionPageFinisher
+import kotlinx.coroutines.delay
 
-@Composable
-private fun rememberPermissionState(
-    checkCurrentState: () -> Boolean,
-    onGrantedAutomatically: () -> Unit
-): Boolean {
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var isGranted by remember { mutableStateOf(checkCurrentState()) }
-    var hasAutoNavigated by remember { mutableStateOf(false) }
+/** What setup still has to ask for. Exact alarms are granted with the app and need no step. */
+object SetupNeeds {
+    fun notifications(context: Context) = !NotificationPermissionHelper.hasNotificationPermission(context)
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                val currentlyGranted = checkCurrentState()
-                isGranted = currentlyGranted
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    LaunchedEffect(isGranted) {
-        if (isGranted && !hasAutoNavigated) {
-            hasAutoNavigated = true
-            onGrantedAutomatically()
-        }
-    }
-    return isGranted
+    fun fullScreen(context: Context) =
+        !context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun SetupPageSurface(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
-        MotionShapes(
-            variation = 1,
-            areaExtraFraction = 0.500f,
-            speedMultiplier = 1.000f,
-            physicsModel = MotionShapesPhysicsModel.Animated,
-            gravityMetersPerSecondSquared = 10.000f,
-            metersAcrossShortSide = 2.000f,
-            shapeSpecs = listOf(
-                MotionShapeSpec(
-                    shape = MaterialShapes.Cookie9Sided,
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    xFraction = 0.934f,
-                    yFraction = 1.112f,
-                    scaleFraction = 2.495f,
-                    velocityX = 0.000f,
-                    velocityY = 0.000f,
-                    rotationDegrees = 47.310f,
-                    rotationSpeed = 0.000f,
-                    gravity = 0.20000f,
-                    horizontalAttraction = 0.00015f,
-                    horizontalDamping = 0.99500f,
-                    maxHorizontalSpeed = 12.000f,
-                    isTrampoline = true,
-                    bounces = false,
-                    massKg = 0.100f,
-                    initialVelocityXMetersPerSecond = 0.000f,
-                    initialVelocityYMetersPerSecond = 0.000f,
-                    restitution = 0.900f,
-                    springConstant = 200.000f,
-                    springDamping = 1.000f,
-                    morphTargets = emptyList(),
-                    filled = true,
-                    strokeWidthFraction = 0.00850f
-                ),
-                MotionShapeSpec(
-                    shape = MaterialShapes.Pill,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    xFraction = 1.105f,
-                    yFraction = 0.348f,
-                    scaleFraction = 0.750f,
-                    velocityX = 4.000f,
-                    velocityY = 2.000f,
-                    rotationDegrees = 0.000f,
-                    rotationSpeed = 0.300f,
-                    gravity = 0.20000f,
-                    horizontalAttraction = 0.00015f,
-                    horizontalDamping = 0.99500f,
-                    maxHorizontalSpeed = 12.000f,
-                    isTrampoline = false,
-                    bounces = true,
-                    massKg = 1.000f,
-                    initialVelocityXMetersPerSecond = 0.500f,
-                    initialVelocityYMetersPerSecond = 0.200f,
-                    restitution = 0.900f,
-                    springConstant = 200.000f,
-                    springDamping = 1.000f,
-                    morphTargets = listOf(
-                        MaterialShapes.Sunny,
-                        MaterialShapes.Pill,
-                        MaterialShapes.VerySunny,
-                        MaterialShapes.Cookie6Sided,
-                        MaterialShapes.Circle,
-                        MaterialShapes.Square,
-                        MaterialShapes.Cookie9Sided,
-                        MaterialShapes.Cookie12Sided,
-                    ),
-                    filled = true,
-                    strokeWidthFraction = 0.00850f
-                ),
-                MotionShapeSpec(
-                    shape = MaterialShapes.Gem,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    xFraction = 0.081f,
-                    yFraction = 0.357f,
-                    scaleFraction = 0.400f,
-                    velocityX = 4.000f,
-                    velocityY = 2.000f,
-                    rotationDegrees = -1.187f,
-                    rotationSpeed = 0.300f,
-                    gravity = 0.20000f,
-                    horizontalAttraction = 0.00015f,
-                    horizontalDamping = 0.99500f,
-                    maxHorizontalSpeed = 12.000f,
-                    isTrampoline = true,
-                    bounces = false,
-                    massKg = 1.000f,
-                    initialVelocityXMetersPerSecond = 0.500f,
-                    initialVelocityYMetersPerSecond = 0.200f,
-                    restitution = 0.900f,
-                    springConstant = 200.000f,
-                    springDamping = 1.000f,
-                    orbitCenterXFraction = 0.049f,
-                    orbitCenterYFraction = 0.346f,
-                    orbitSpeed = 1.000f,
-                    morphTargets = listOf(
-                        MaterialShapes.Sunny,
-                        MaterialShapes.Pill,
-                        MaterialShapes.VerySunny,
-                        MaterialShapes.Cookie6Sided,
-                        MaterialShapes.Circle,
-                        MaterialShapes.Square,
-                        MaterialShapes.Cookie9Sided,
-                        MaterialShapes.Cookie12Sided,
-                    ),
-                    filled = true,
-                    strokeWidthFraction = 0.00850f
-                )
-            )
-        )
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color.Transparent,
-            content = content
-        )
-    }
-}
+/** How long a refusal takes at least when a person gave it; a faster one came from the system itself. */
+private const val ANSWERED_MILLIS = 400L
+
+/** Between one part of a page arriving and the next: these pages are seen once, so slower than a list. */
+private const val STEP = 110L
 
 @Composable
-fun SetupWelcomePage(onNext: () -> Unit) {
-    SetupPageSurface {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 28.dp, vertical = 24.dp)
-        ) {
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = stringResource(R.string.setup_welcome_title),
-                style = MaterialTheme.typography.displayLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = stringResource(R.string.setup_welcome_desc),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.weight(1f))
-            MotionButton(
-                text = stringResource(R.string.setup_next),
-                onClick = onNext,
-                sizes = MotionButtonDefaults.sizes(fontSize = 22.sp, height = 76.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun PermissionStep(
-    title: String,
-    description: String,
-    onGrantClick: () -> Unit,
-    onBack: () -> Unit,
-    bottomBackText: String = stringResource(R.string.setup_skip),
-    bottomNextText: String = stringResource(R.string.setup_grant_permission),
-    onBottomBack: () -> Unit = onBack,
-    onBottomNext: () -> Unit = onGrantClick
-) {
-    SetupPageSurface {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 28.dp, vertical = 16.dp)
-        ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.padding(bottom = 20.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.setup_back)
-                )
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.weight(1f))
-            Spacer(Modifier.weight(1f))
-            SetupNavigationButtons(
-                onBack = onBottomBack,
-                onNext = onBottomNext,
-                backText = bottomBackText,
-                nextText = bottomNextText
-            )
-        }
-    }
-}
-
-@Composable
-private fun SetupNavigationButtons(
-    onBack: () -> Unit,
-    onNext: () -> Unit,
-    backText: String,
-    nextText: String
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        MotionButton(
-            text = backText,
-            onClick = onBack,
-            sizes = MotionButtonDefaults.sizes(fontSize = 16.sp, height = 52.dp),
-            modifier = Modifier.weight(1f),
-            states = MotionButtonDefaults.states(default = MotionButtonState(
-                backgroundColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.primary,
-                outlineWidth = 2.dp,
-                outlineColor = MaterialTheme.colorScheme.primary
-            )),
-        )
-        MotionButton(
-            text = nextText,
-            onClick = onNext,
-            sizes = MotionButtonDefaults.sizes(fontSize = 16.sp, height = 52.dp),
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
-fun SetupNotificationPage(onNext: () -> Unit, onBack: () -> Unit) {
-    val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    val isGranted = rememberPermissionState(
-        checkCurrentState = {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        },
-        onGrantedAutomatically = onNext
+fun SetupWelcomePage(last: Boolean, onNext: () -> Unit) {
+    SetupStep(
+        art = { WindingClock(size = it) },
+        title = stringResource(R.string.setup_welcome_title),
+        line = stringResource(R.string.setup_welcome_desc),
+        button = stringResource(R.string.setup_start), icon = "arrow_forward",
+        last = last, onButton = { it(onNext) }, onNext = onNext,
     )
-    val grantPermission = {
-        if (isGranted) onNext()
-        else launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
+}
 
-    PermissionStep(
+@Composable
+fun SetupNotificationPage(step: Int, steps: Int, onNext: () -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    // The system no longer asks, so only its settings can turn it on.
+    var blocked by rememberSaveable { mutableStateOf(false) }
+    var askedAt by remember { mutableLongStateOf(0L) }
+    var leave by remember { mutableStateOf<((() -> Unit) -> Unit)?>(null) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (!granted && SystemClock.uptimeMillis() - askedAt < ANSWERED_MILLIS) blocked = true
+        else leave?.invoke(onNext)
+    }
+    LifecycleResumeEffect(blocked) {
+        if (blocked && !SetupNeeds.notifications(context)) leave?.invoke(onNext)
+        onPauseOrDispose { }
+    }
+    SetupStep(
+        art = { RingingBell(size = it) },
         title = stringResource(R.string.setup_notifications_title),
-        description = stringResource(R.string.setup_notifications_desc),
-        onGrantClick = grantPermission,
-        onBack = onBack,
-        onBottomBack = onNext
-    )
-}
-
-@Composable
-fun SetupExactAlarmPage(onNext: () -> Unit, onBack: () -> Unit) {
-    val context = LocalContext.current
-    fun canScheduleExactAlarms() =
-        context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-
-    rememberPermissionState(::canScheduleExactAlarms, onNext)
-    val requestPermission = {
-        if (canScheduleExactAlarms()) {
-            onNext()
-        } else {
-            context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
-                data = "package:${context.packageName}".toUri()
-            })
-        }
-    }
-
-    PermissionStep(
-        title = stringResource(R.string.setup_exact_alarm_title),
-        description = stringResource(R.string.setup_exact_alarm_desc),
-        onGrantClick = requestPermission,
-        onBack = onBack,
-        onBottomBack = onNext
-    )
-}
-
-@Composable
-fun SetupOverlayPage(onNext: () -> Unit, onBack: () -> Unit) {
-    val context = LocalContext.current
-    rememberPermissionState(
-        checkCurrentState = { Settings.canDrawOverlays(context) },
-        onGrantedAutomatically = onNext
-    )
-    val requestPermission = {
-        if (Settings.canDrawOverlays(context)) {
-            onNext()
-        } else {
-            context.startActivity(Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                "package:${context.packageName}".toUri()
-            ))
-        }
-    }
-
-    PermissionStep(
-        title = stringResource(R.string.setup_overlay_title),
-        description = stringResource(R.string.setup_overlay_desc),
-        onGrantClick = requestPermission,
-        onBack = onBack,
-        onBottomBack = onNext
-    )
-}
-
-@Composable
-fun SetupFullScreenAlarmPage(onNext: () -> Unit, onBack: () -> Unit) {
-    val context = LocalContext.current
-    fun canUseFullScreenIntent() =
-        context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
-
-    rememberPermissionState(::canUseFullScreenIntent, onNext)
-    val requestPermission = {
-        if (canUseFullScreenIntent()) {
-            onNext()
-        } else {
-            context.startActivity(Intent(
-                Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-                "package:${context.packageName}".toUri()
-            ))
-        }
-    }
-
-    PermissionStep(
-        title = stringResource(R.string.setup_fullscreen_title),
-        description = stringResource(R.string.setup_fullscreen_desc),
-        onGrantClick = requestPermission,
-        onBack = onBack,
-        onBottomBack = onNext
-    )
-}
-
-@Composable
-fun SetupDonePage(onDone: () -> Unit, onBack: () -> Unit) {
-    SetupPageSurface {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 28.dp, vertical = 16.dp)
-        ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.padding(bottom = 20.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.setup_back)
-                )
+        line = stringResource(R.string.setup_notifications_desc),
+        button = stringResource(if (blocked) R.string.setup_open_settings else R.string.setup_allow),
+        icon = if (blocked) "settings" else "check",
+        step = step, steps = steps, last = step == steps, onBack = onBack, onNext = onNext,
+        onLeaveReady = { leave = it },
+        onButton = { go ->
+            when {
+                !SetupNeeds.notifications(context) -> go(onNext)
+                blocked -> NotificationPermissionHelper.openNotificationSettings(context)
+                else -> {
+                    askedAt = SystemClock.uptimeMillis()
+                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
-            Text(
-                text = stringResource(R.string.setup_done_title),
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = stringResource(R.string.setup_done_desc),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.weight(1f))
-            MotionButton(
-                text = stringResource(R.string.setup_done),
-                onClick = onDone,
-                sizes = MotionButtonDefaults.sizes(fontSize = 16.sp, height = 52.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
+        },
+    )
+}
+
+@Composable
+fun SetupFullScreenAlarmPage(step: Int, steps: Int, onNext: () -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    var opened by rememberSaveable { mutableStateOf(false) }
+    var leave by remember { mutableStateOf<((() -> Unit) -> Unit)?>(null) }
+    LifecycleResumeEffect(opened) {
+        if (opened && !SetupNeeds.fullScreen(context)) leave?.invoke(onNext)
+        onPauseOrDispose { }
+    }
+    SetupStep(
+        art = { WakingPhone(size = it) },
+        title = stringResource(R.string.setup_fullscreen_title),
+        line = stringResource(R.string.setup_fullscreen_desc),
+        button = stringResource(R.string.setup_allow), icon = "check",
+        step = step, steps = steps, last = true, onBack = onBack, onNext = onNext,
+        onLeaveReady = { leave = it },
+        onButton = { go ->
+            if (!SetupNeeds.fullScreen(context)) go(onNext) else {
+                opened = true
+                context.startActivity(Intent(
+                    Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    "package:${context.packageName}".toUri()
+                ))
+            }
+        },
+    )
+}
+
+/**
+ * One step: its picture, what it gives, and at most two ways on. The [last] one opens the app out
+ * of its own button.
+ *
+ * @param onButton gets the way to leave this page, for when its own work is done.
+ * @param onLeaveReady the same, for an answer that comes later.
+ */
+@Composable
+private fun SetupStep(
+    art: @Composable (Dp) -> Unit,
+    title: String,
+    line: String,
+    button: String,
+    icon: String,
+    last: Boolean,
+    onButton: (leave: (() -> Unit) -> Unit) -> Unit,
+    onNext: () -> Unit,
+    step: Int = 0,
+    steps: Int = 0,
+    onBack: (() -> Unit)? = null,
+    onLeaveReady: ((() -> Unit) -> Unit) -> Unit = {},
+) {
+    val finisher = rememberMotionPageFinisher()
+    val color = colorScheme.primary
+    val bounds = remember { arrayOf(Rect.Zero) }
+    // One way out, however many answers come in.
+    var left by remember { mutableStateOf(false) }
+    val leave: (() -> Unit) -> Unit = { go ->
+        if (!left) {
+            // The next step leaves this page underneath, and Back must find it working.
+            left = last
+            if (last && bounds[0] != Rect.Zero) {
+                SetupColors.done()
+                finisher.finish(bounds[0], color) { go() }
+            } else go()
         }
     }
+    val notifications = colorScheme.tertiary
+    val fullScreen = colorScheme.secondary
+    SideEffect {
+        onLeaveReady(leave)
+        SetupColors.notifications = notifications
+        SetupColors.fullScreen = fullScreen
+    }
+
+    @Composable
+    fun Words(modifier: Modifier = Modifier) = Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        if (steps > 1) {
+            Text(
+                stringResource(R.string.setup_step, step, steps),
+                Modifier.motionArrive(2, stepMillis = STEP).background(colorScheme.secondaryContainer, CircleShape)
+                    .padding(horizontal = 14.dp, vertical = 7.dp),
+                style = typography.labelLarge, color = colorScheme.onSecondaryContainer,
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        MotionArrivingText(
+            title, Modifier.fillMaxWidth(),
+            style = (if (steps == 0) typography.displayMedium else typography.displaySmall).copy(textAlign = TextAlign.Center),
+            color = colorScheme.onSurface, fontWeight = FontWeight.Bold, order = 5,
+            horizontalArrangement = Arrangement.Center,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            line, Modifier.widthIn(max = 360.dp).motionArrive(5, stepMillis = STEP),
+            style = typography.bodyLarge, color = colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
+    }
+
+    @Composable
+    fun Actions() = Column(
+        Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (steps > 1) StepDots(step, steps, Modifier.padding(bottom = 8.dp).motionArrive(6, stepMillis = STEP))
+        MotionFloatingAction(
+            onClick = { onButton(leave) }, text = button, icon = icon,
+            modifier = Modifier.fillMaxWidth().motionArrive(6, stepMillis = STEP)
+                .onGloballyPositioned { bounds[0] = it.boundsInRoot() },
+            emphasis = MotionFloatingActionEmphasis.Solid,
+        )
+        if (step > 0) MotionFloatingAction(
+            onClick = { leave(onNext) }, text = stringResource(R.string.setup_skip),
+            modifier = Modifier.fillMaxWidth().motionArrive(7, stepMillis = STEP),
+            emphasis = MotionFloatingActionEmphasis.Quiet,
+        )
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(colorScheme.background).safeDrawingPadding()) {
+        val tall = maxHeight
+        val wide = maxWidth
+        val short = tall < 520.dp
+        val large = wide >= 600.dp && !short
+        if (short && wide > tall) Row(
+            Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { art(minOf(tall * 0.62f, 220.dp)) }
+            Column(Modifier.weight(1.2f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+                Words()
+                Spacer(Modifier.height(20.dp))
+                Actions()
+            }
+        } else Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = tall).padding(horizontal = 24.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = if (large) Arrangement.Center else Arrangement.SpaceBetween,
+        ) {
+            // Halfway between the top and the buttons.
+            if (!large) Spacer(Modifier.height(if (tall < 640.dp) 24.dp else 48.dp))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.padding(if (tall < 640.dp) 8.dp else 24.dp), contentAlignment = Alignment.Center) {
+                    art(if (large) 264.dp else if (tall < 640.dp) tall * 0.24f else minOf(tall * 0.3f, 264.dp))
+                }
+                Spacer(Modifier.height(if (tall < 640.dp) 16.dp else 28.dp))
+                Words()
+            }
+            Spacer(Modifier.height(if (large) 48.dp else 16.dp))
+            Actions()
+        }
+        if (onBack != null) MotionBackButton(
+            onBack, Modifier.padding(12.dp).size(48.dp), containerColor = colorScheme.surfaceContainerHigh,
+            contentDescription = stringResource(R.string.setup_back),
+        )
+    }
+}
+
+@Composable
+private fun StepDots(step: Int, steps: Int, modifier: Modifier = Modifier) {
+    val level = rememberMotionLevel()
+    Row(modifier.clearAndSetSemantics { }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (i in 1..steps) {
+            val here = i == step
+            // Starts as the step before left it, so the pill is seen to move on.
+            var now by remember { mutableStateOf(i == (step - 1).coerceAtLeast(1)) }
+            LaunchedEffect(here) {
+                delay(700)
+                now = here
+            }
+            val width by animateDpAsState(if (now) 28.dp else 8.dp, MotionArrivalDefaults.pop(level), label = "dotWidth")
+            val color by animateColorAsState(if (now) colorScheme.primary else colorScheme.outline, label = "dotColor")
+            Box(Modifier.width(width).height(8.dp).background(color, CircleShape))
+        }
+    }
+}
+
+/** What the steps' transitions need: those are chosen outside composition, so the pages leave it here. */
+object SetupColors {
+    var notifications: Color = Color.Unspecified
+        internal set
+    var fullScreen: Color = Color.Unspecified
+        internal set
+
+    private var doneAt = 0L
+    internal fun done() { doneAt = SystemClock.uptimeMillis() }
+
+    /** Whether the app is opening out of setup's last button right now. */
+    val justDone: Boolean get() = doneAt != 0L && SystemClock.uptimeMillis() - doneAt < 1500L
 }

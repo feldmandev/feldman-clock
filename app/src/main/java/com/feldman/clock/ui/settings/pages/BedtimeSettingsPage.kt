@@ -1,16 +1,14 @@
 package com.feldman.clock.ui.settings.pages
 
+import com.feldman.clock.ui.components.AlarmTimeDialog
+import com.feldman.clock.ui.settings.SettingsScaffold
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import android.text.format.DateFormat
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.*
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
@@ -23,8 +21,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.feldman.clock.core.data.DataModel
-import com.feldman.clock.ui.settings.SettingsTopBar
-import com.feldman.motion.MotionScaffold
 import java.time.DayOfWeek
 import java.util.Calendar
 import java.util.Locale
@@ -62,9 +58,7 @@ fun BedtimeSettingsPage(onBack: () -> Unit) {
         Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, minute / 60); set(Calendar.MINUTE, minute % 60) }
     ).toString()
 
-    MotionScaffold(topBar = {
-        SettingsTopBar("Bedtime", MaterialTheme.colorScheme.primaryContainer, onBack)
-    }) {
+    SettingsScaffold("Bedtime", onBack) {
         Section {
             SwitchItem(
                 title = "Own Bedtime",
@@ -136,17 +130,12 @@ fun BedtimeSettingsPage(onBack: () -> Unit) {
     editingStart?.let { start ->
         key(start) {
             val minute = if (start) config.startMinute else config.endMinute
-            val picker = rememberTimePickerState(minute / 60, minute % 60, DataModel.dataModel.is24HourFormat())
-            AlertDialog(
-                onDismissRequest = { editingStart = null },
-                title = { Text(if (start) "Start Bedtime" else "Wake up") },
-                text = { TimePicker(picker) },
-                confirmButton = { TextButton(onClick = {
-                    val selected = picker.hour * 60 + picker.minute
+            AlarmTimeDialog(
+                if (start) "Start" else "Wake up", minute / 60, minute % 60, DataModel.dataModel.is24HourFormat(), onDismissRequest = { editingStart = null },
+                onConfirm = { hour, min ->
+                    val selected = hour * 60 + min
                     state.change(if (start) config.copy(startMinute = selected) else config.copy(endMinute = selected))
-                    editingStart = null
-                }) { Text("Save") } },
-                dismissButton = { TextButton(onClick = { editingStart = null }) { Text("Cancel") } }
+                },
             )
         }
     }

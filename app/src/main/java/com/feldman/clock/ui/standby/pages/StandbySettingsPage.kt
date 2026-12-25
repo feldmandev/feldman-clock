@@ -1,49 +1,45 @@
 package com.feldman.clock.ui.standby.pages
 
-import com.feldman.clock.R
+import com.feldman.clock.ui.settings.ChoiceItem
+import com.feldman.clock.ui.components.BarAction
+import com.feldman.clock.ui.settings.SettingsScaffold
 
 import android.content.Intent
-import android.content.SharedPreferences
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import com.feldman.clock.ui.settings.ClockStylePreview
+import com.feldman.clock.ui.settings.LayoutPreview
+import com.feldman.clock.ui.settings.WidthPreview
+import com.feldman.clock.ui.settings.ColorDot
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import com.feldman.clock.ui.components.Choices
+import com.feldman.clock.ui.components.ColorChoices
+import com.feldman.clock.ui.components.IconChoices
+import com.feldman.clock.ui.components.WallpaperChoice
+import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme.colorScheme
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.feldman.clock.app.ClockApplication
 import com.feldman.clock.core.data.DataModel.*
@@ -51,12 +47,9 @@ import com.feldman.clock.settings.SettingsDAO
 import com.feldman.clock.ui.standby.activities.PreviewActivity
 import com.feldman.clock.ui.standby.util.color.toComposeColor
 import com.feldman.clock.settings.PreferencesKeys
-import com.feldman.motion.MotionScaffold
-import com.feldman.motion.MotionDynamicColorSwatch
 import androidx.core.content.edit
 import com.feldman.clock.app.navigation.Dest
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.theme.isDarkTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StandbySettingsPage(
@@ -68,8 +61,6 @@ fun StandbySettingsPage(
 ) {
 
     val context = LocalContext.current
-    val isDark = isDarkTheme()
-    val categoryChromeColor = SettingsCategoryColor.STANDBY.container(isDark)
 
     LaunchedEffect(Unit) {
         onFabClick {
@@ -128,88 +119,38 @@ fun StandbySettingsPage(
     val isSplitClock = state.currentStyle == ClockStyle.DIGITAL_SPLIT_12 ||
         state.currentStyle == ClockStyle.DIGITAL_SPLIT_24
 
-    MotionScaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Standby") },
-                navigationIcon = {
-                    if (!isTab) {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = categoryChromeColor
-                ),
-                actions = {
-                    IconButton(onClick = { onNavigate(Dest.Settings) }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Settings")
-                    }
-                }
-            )
-        },
-        contentWindowInsets = WindowInsets(0)
+    SettingsScaffold(
+        "Standby", if (isTab) null else onBack, SettingsCategoryColor.STANDBY,
+        if (isTab) listOf(BarAction("settings", "Settings", turns = true) { onNavigate(Dest.Settings) }) else emptyList(),
     ) {
 
-        //Clock Style
         Title("Clock style")
-
-        Section {
-
-
-            SegmentedPickerItem(
-                options = listOf(
-                    "12h stacked",
-                    "24h side",
-                    "Analog"
-                ),
-                icons = listOf(
-                    painterResource(R.drawable.ic_123),
-                    painterResource(R.drawable.ic_123),
-                    painterResource(R.drawable.ic_clock)
-                ),
-                selectedIndex = options.indexOf(state.currentStyle).coerceAtLeast(0),
-                onSelected = { index ->
-                    val newStyle = options[index]
-                    state.currentStyle = newStyle
-
-                    prefs.edit {
-                        putInt(
-                            PreferencesKeys.KEY_STANDBY_CLOCK_STYLE,
-                            newStyle.ordinal
-                        )
-                    }
-                }
-            )
-
+        Item {
+            Choices(listOf("12-hour", "24-hour", "Analog"), options.indexOf(state.currentStyle).coerceAtLeast(0), { index ->
+                state.currentStyle = options[index]
+                prefs.edit { putInt(PreferencesKeys.KEY_STANDBY_CLOCK_STYLE, options[index].ordinal) }
+            }, height = 112.dp) { index, ink, chosen -> ClockStylePreview(options[index], ink, chosen) }
         }
-        
-        // Layout
+
         Title("Layout")
-        val layouts = listOf(
-            StandbyPageLayout.PAGER,
-            StandbyPageLayout.SPLIT
-        )
-        Section {
-            SegmentedPickerItem(
-                options = listOf(
-                    "Pager",
-                    "Split"
-                ),
-                icons = listOf(
-                    painterResource(R.drawable.ic_auto_rotate),
-                    painterResource(R.drawable.ic_horizontal)
-                ),
-                selectedIndex = layouts.indexOf(state.currentLayout).coerceAtLeast(0),
-                onSelected = { index ->
-                    val newLayout = layouts[index]
-                    state.currentLayout = newLayout
-                    SettingsDAO.setStandbyPageLayout(prefs, newLayout)
-                }
-            )
+        val layouts = listOf(StandbyPageLayout.PAGER, StandbyPageLayout.SPLIT)
+        Item {
+            Choices(listOf("Pager", "Split"), layouts.indexOf(state.currentLayout).coerceAtLeast(0), { index ->
+                state.currentLayout = layouts[index]
+                SettingsDAO.setStandbyPageLayout(prefs, layouts[index])
+            }) { index, ink, chosen -> LayoutPreview(layouts[index], ink, chosen) }
         }
 
+        Title("Rotation")
+        Item {
+            IconChoices(
+                listOf("Auto" to "screen_rotation", "Portrait" to "stay_current_portrait", "Landscape" to "stay_current_landscape"),
+                rotationOptions.indexOf(state.currentRotation).coerceAtLeast(0), { index ->
+                    state.currentRotation = rotationOptions[index]
+                    prefs.edit { putInt(PreferencesKeys.KEY_STANDBY_ROTATION_MODE, rotationOptions[index].ordinal) }
+                },
+            )
+        }
 
         // ───────────────────── Display ─────────────────────
         Title("Display")
@@ -252,124 +193,75 @@ fun StandbySettingsPage(
             )
         }
 
-        // ───────────────────── Appearance ─────────────────────
-        Title("Appearance")
-        Section {
-
-
-            SegmentedPickerItem(
-                options = listOf("Auto", "Portrait", "Landscape"),
-                icons = listOf(
-                    painterResource(R.drawable.ic_auto_rotate),
-                    painterResource(R.drawable.ic_vertical),
-                    painterResource(R.drawable.ic_horizontal)
-                ),
-                selectedIndex = rotationOptions.indexOf(state.currentRotation).coerceAtLeast(0),
-                onSelected = { index ->
-                    val newMode = rotationOptions[index]
-                    state.currentRotation = newMode
-
-                    prefs.edit {
-                        putInt(
-                            PreferencesKeys.KEY_STANDBY_ROTATION_MODE,
-                            newMode.ordinal
-                        )
-                    }
-                }
-            )
-
-            SwitchItem(
-                title = "Single color mode",
-                description = "Use one color for all digits instead of multiple colors",
-                visible = state.currentStyle == ClockStyle.DIGITAL,
-                checked = state.singleColorMode,
-                onCheckedChange = { enabled ->
-                    state.singleColorMode = enabled
-                    prefs.edit {
-                        putBoolean(
-                            PreferencesKeys.KEY_STANDBY_SINGLE_COLOR_MODE,
-                            enabled
-                        )
-                    }
-                }
-            )
-
-        }
-
+        // ───────────────────── Colour ─────────────────────
+        val swatches = TEXT_SWATCHES.map { it.second }
+        val swatchNames = TEXT_SWATCHES.map { it.first }
+        Title("Color")
         if (!isSplitClock) {
-            Title("Color")
-            Section {
-                ColorPickerItem(
-                    key = PreferencesKeys.KEY_STANDBY_CLOCK_COLOR_PICKER,
-                    colors = TEXT_SWATCHES.map { it.second },
-                    selectedIndex = if (state.dynamicColor) -1 else {
-                        TEXT_SWATCHES.indexOfFirst { it.second == state.selectedColor }
-                    },
-                    onSelected = { index ->
-                        val color = TEXT_SWATCHES[index].second
-                        state.selectedColor = color
-                        state.dynamicColor = false
-                        prefs.edit {
-                            putInt(PreferencesKeys.KEY_STANDBY_CLOCK_COLOR_PICKER, color.toArgb())
-                            putBoolean(PreferencesKeys.KEY_STANDBY_DYNAMIC_COLOR, false)
-                        }
-                    },
-                    dynamicColor = MotionDynamicColorSwatch(
-                        color = colorScheme.primary,
-                        selected = state.dynamicColor,
-                        onSelected = {
-                            state.dynamicColor = true
-                            prefs.edit { putBoolean(PreferencesKeys.KEY_STANDBY_DYNAMIC_COLOR, true) }
-                        },
-                        icon = painterResource(R.drawable.ic_palette),
-                    ),
+            Item {
+                WallpaperChoice(state.dynamicColor) {
+                    state.dynamicColor = true
+                    prefs.edit { putBoolean(PreferencesKeys.KEY_STANDBY_DYNAMIC_COLOR, true) }
+                }
+            }
+            Item {
+                ColorChoices(swatches, if (state.dynamicColor) -1 else swatches.indexOf(state.selectedColor), { index ->
+                    state.selectedColor = swatches[index]
+                    state.dynamicColor = false
+                    prefs.edit {
+                        putInt(PreferencesKeys.KEY_STANDBY_CLOCK_COLOR_PICKER, swatches[index].toArgb())
+                        putBoolean(PreferencesKeys.KEY_STANDBY_DYNAMIC_COLOR, false)
+                    }
+                }, names = swatchNames)
+            }
+            if (state.currentStyle == ClockStyle.DIGITAL || !state.dynamicColor) Section {
+                SwitchItem(
+                    title = "Single color mode",
+                    description = "Use one color for all digits instead of multiple colors",
+                    visible = state.currentStyle == ClockStyle.DIGITAL,
+                    checked = state.singleColorMode,
+                    onCheckedChange = { enabled ->
+                        state.singleColorMode = enabled
+                        prefs.edit { putBoolean(PreferencesKeys.KEY_STANDBY_SINGLE_COLOR_MODE, enabled) }
+                    }
                 )
                 SwitchItem(
                     title = "Vibrant colors",
                     description = "Use more saturated, expressive colors",
+                    visible = !state.dynamicColor,
                     checked = state.vibrantPalette,
                     onCheckedChange = { enabled ->
                         state.vibrantPalette = enabled
-                        prefs.edit {
-                            putBoolean(PreferencesKeys.KEY_STANDBY_VIBRANT_PALETTE, enabled)
-                        }
-                    },
-                    visible = !state.dynamicColor
+                        prefs.edit { putBoolean(PreferencesKeys.KEY_STANDBY_VIBRANT_PALETTE, enabled) }
+                    }
                 )
             }
         } else {
-            Title("Hour color")
-            Section {
-                ColorPickerItem(
-                    key = PreferencesKeys.KEY_STANDBY_HOUR_COLOR_PICKER,
-                    colors = TEXT_SWATCHES.map { it.second },
-                    selectedIndex = TEXT_SWATCHES.indexOfFirst { it.second == state.selectedHourColor },
-                    onSelected = { index ->
-                        val color = TEXT_SWATCHES[index].second
-                        state.selectedHourColor = color
-                        prefs.edit { putInt(PreferencesKeys.KEY_STANDBY_HOUR_COLOR_PICKER, color.toArgb()) }
-                    }
-                )
+            // One grid of colours for the whole clock; the row above says which part of it they are for.
+            val parts = listOfNotNull(
+                StandbyPart("Hour", state.selectedHourColor, PreferencesKeys.KEY_STANDBY_HOUR_COLOR_PICKER) { state.selectedHourColor = it },
+                StandbyPart("Minute", state.selectedMinuteColor, PreferencesKeys.KEY_STANDBY_MINUTE_COLOR_PICKER) { state.selectedMinuteColor = it },
+                if (state.showDate) StandbyPart("Date", state.selectedDateColor, PreferencesKeys.KEY_STANDBY_DATE_COLOR_PICKER) { state.selectedDateColor = it } else null,
+                if (state.showNextAlarm) StandbyPart("Alarm", state.selectedNextAlarmColor, PreferencesKeys.KEY_STANDBY_NEXT_ALARM_COLOR_PICKER) { state.selectedNextAlarmColor = it } else null,
+            )
+            var partName by rememberSaveable { mutableStateOf("Hour") }
+            val part = parts.firstOrNull { it.name == partName } ?: parts.first()
+            Item {
+                Choices(parts.map { it.name }, parts.indexOf(part), { partName = parts[it].name }) { index, ink, chosen ->
+                    ColorDot(parts[index].color, ink, chosen)
+                }
             }
-
-            Title("Minute color")
-            Section {
-                ColorPickerItem(
-                    key = PreferencesKeys.KEY_STANDBY_MINUTE_COLOR_PICKER,
-                    colors = TEXT_SWATCHES.map { it.second },
-                    selectedIndex = TEXT_SWATCHES.indexOfFirst { it.second == state.selectedMinuteColor },
-                    onSelected = { index ->
-                        val color = TEXT_SWATCHES[index].second
-                        state.selectedMinuteColor = color
-                        prefs.edit { putInt(PreferencesKeys.KEY_STANDBY_MINUTE_COLOR_PICKER, color.toArgb()) }
-                    }
-                )
+            Item {
+                ColorChoices(swatches, swatches.indexOf(part.color), { index ->
+                    part.set(swatches[index])
+                    prefs.edit { putInt(part.key, swatches[index].toArgb()) }
+                }, names = swatchNames)
             }
 
             if (state.showDate) {
                 Title("Day and date")
                 Section {
-                    DropdownItem(
+                    ChoiceItem(
                         label = "Format",
                         options = STANDBY_DATE_FORMATS.map { it.first },
                         selected = STANDBY_DATE_FORMATS
@@ -384,16 +276,6 @@ fun StandbySettingsPage(
                             prefs.edit {
                                 putString(PreferencesKeys.KEY_STANDBY_DATE_FORMAT, state.dateFormat)
                             }
-                        }
-                    )
-                    ColorPickerItem(
-                        key = PreferencesKeys.KEY_STANDBY_DATE_COLOR_PICKER,
-                        colors = TEXT_SWATCHES.map { it.second },
-                        selectedIndex = TEXT_SWATCHES.indexOfFirst { it.second == state.selectedDateColor },
-                        onSelected = { index ->
-                            val color = TEXT_SWATCHES[index].second
-                            state.selectedDateColor = color
-                            prefs.edit { putInt(PreferencesKeys.KEY_STANDBY_DATE_COLOR_PICKER, color.toArgb()) }
                         }
                     )
                     Item {
@@ -425,26 +307,7 @@ fun StandbySettingsPage(
                     }
                 }
             }
-
-            if (state.showNextAlarm) {
-                Title("Next alarm")
-                Section {
-                    ColorPickerItem(
-                        key = PreferencesKeys.KEY_STANDBY_NEXT_ALARM_COLOR_PICKER,
-                        colors = TEXT_SWATCHES.map { it.second },
-                        selectedIndex = TEXT_SWATCHES.indexOfFirst { it.second == state.selectedNextAlarmColor },
-                        onSelected = { index ->
-                            val color = TEXT_SWATCHES[index].second
-                            state.selectedNextAlarmColor = color
-                            prefs.edit {
-                                putInt(PreferencesKeys.KEY_STANDBY_NEXT_ALARM_COLOR_PICKER, color.toArgb())
-                            }
-                        }
-                    )
-                }
-            }
         }
-
 
         // ───────────────────── Split clock appearance ─────────────────────
         if (isSplitClock) {
@@ -490,52 +353,6 @@ fun StandbySettingsPage(
                         }
                     )
                 }
-                SwitchItem(
-                    title = "Automatic width",
-                    description = "Fit the font width to the available clock space",
-                    checked = state.automaticClockWidth,
-                    onCheckedChange = { enabled ->
-                        state.automaticClockWidth = enabled
-                        prefs.edit {
-                            putBoolean(PreferencesKeys.KEY_STANDBY_CLOCK_WIDTH_AUTO, enabled)
-                        }
-                    }
-                )
-                if (!state.automaticClockWidth) {
-                    SegmentedPickerItem(
-                        options = listOf("Thin", "Normal", "Wide"),
-                        icons = listOf(
-                            painterResource(R.drawable.ic_text_decrease),
-                            painterResource(R.drawable.sample_text_icon),
-                            painterResource(R.drawable.ic_text_increase)
-                        ),
-                        selectedIndex = when {
-                            state.clockWidth < 85f -> 0
-                            state.clockWidth < 145f -> 1
-                            else -> 2
-                        },
-                        onSelected = { index ->
-                            state.clockWidth = listOf(50f, 100f, 190f)[index]
-                            prefs.edit {
-                                putInt(PreferencesKeys.KEY_STANDBY_CLOCK_WIDTH_PERCENT, state.clockWidth.toInt())
-                            }
-                        }
-                    )
-                    Item {
-                        ClockAppearanceSlider(
-                            title = "Advanced width",
-                            value = state.clockWidth,
-                            valueRange = 25f..151f,
-                            suffix = "",
-                            onValueChange = { state.clockWidth = it },
-                            onValueChangeFinished = {
-                                prefs.edit {
-                                    putInt(PreferencesKeys.KEY_STANDBY_CLOCK_WIDTH_PERCENT, state.clockWidth.toInt())
-                                }
-                            }
-                        )
-                    }
-                }
                 Item {
                     ClockAppearanceSlider(
                         title = "Roundness",
@@ -546,6 +363,37 @@ fun StandbySettingsPage(
                             prefs.edit {
                                 putInt(PreferencesKeys.KEY_STANDBY_CLOCK_ROUNDNESS_PERCENT, state.clockRoundness.toInt())
                             }
+                        }
+                    )
+                }
+            }
+
+            Title("Digit width")
+            Item {
+                Choices(listOf("Auto", "Thin", "Normal", "Wide"), when {
+                    state.automaticClockWidth -> 0
+                    state.clockWidth < 85f -> 1
+                    state.clockWidth < 145f -> 2
+                    else -> 3
+                }, { index ->
+                    state.automaticClockWidth = index == 0
+                    if (index > 0) state.clockWidth = listOf(50f, 100f, 151f)[index - 1]
+                    prefs.edit {
+                        putBoolean(PreferencesKeys.KEY_STANDBY_CLOCK_WIDTH_AUTO, index == 0)
+                        if (index > 0) putInt(PreferencesKeys.KEY_STANDBY_CLOCK_WIDTH_PERCENT, state.clockWidth.toInt())
+                    }
+                }) { index, ink, chosen -> WidthPreview(index, ink, chosen) }
+            }
+            Section(visible = !state.automaticClockWidth) {
+                Item {
+                    ClockAppearanceSlider(
+                        title = "Exact width",
+                        value = state.clockWidth,
+                        valueRange = 25f..151f,
+                        suffix = "",
+                        onValueChange = { state.clockWidth = it },
+                        onValueChangeFinished = {
+                            prefs.edit { putInt(PreferencesKeys.KEY_STANDBY_CLOCK_WIDTH_PERCENT, state.clockWidth.toInt()) }
                         }
                     )
                 }
@@ -567,16 +415,21 @@ private fun ClockAppearanceSlider(
     onValueChangeFinished: () -> Unit
 ) {
     Column {
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text("${value.toInt()}$suffix", style = MaterialTheme.typography.titleMedium, color = colorScheme.primary)
+        }
         Slider(
             value = value,
             valueRange = valueRange,
             onValueChange = onValueChange,
             onValueChangeFinished = onValueChangeFinished
         )
-        Text("${value.toInt()}$suffix")
     }
 }
+
+/** A part of the standby clock that has a colour of its own. */
+private class StandbyPart(val name: String, val color: Color, val key: String, val set: (Color) -> Unit)
 
 private val STANDBY_DATE_FORMATS = listOf(
     "Fri, Aug 21" to "EEE, MMM d",

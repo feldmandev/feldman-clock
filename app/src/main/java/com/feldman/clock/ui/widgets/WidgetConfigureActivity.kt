@@ -1,5 +1,7 @@
 package com.feldman.clock.ui.widgets
 
+import com.feldman.clock.ui.settings.ChoiceItem
+import com.feldman.clock.ui.settings.SettingsScaffold
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -19,10 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.feldman.clock.ui.settings.SettingsCategoryColor
-import com.feldman.clock.ui.settings.SettingsTopBar
-import com.feldman.clock.ui.theme.isDarkTheme
 import com.feldman.motion.MotionTheme
-import com.feldman.motion.MotionScaffold
 
 /**
  * Configuration screen for both clock widgets, reached by long-pressing the widget on the home
@@ -120,19 +119,11 @@ private fun WidgetConfigureScreen(
 
     fun push() = ClockWidgetRenderer.refresh(context, appWidgetId)
 
-    MotionScaffold(
-        topBar = {
-            SettingsTopBar(
-                title = screenTitle,
-                chromeColor = SettingsCategoryColor.CLOCK.container(isDarkTheme()),
-                onBack = onBack
-            )
-        }
-    ) {
+    SettingsScaffold(screenTitle, onBack, SettingsCategoryColor.CLOCK) {
         Title("Appearance")
         Section {
             if (isAnalog) {
-                DropdownItem(
+                ChoiceItem(
                     label = "Dial shape",
                     options = WidgetPrefs.DialShape.labels,
                     selected = dialShape.label,
@@ -152,7 +143,7 @@ private fun WidgetConfigureScreen(
                     }
                 )
             } else {
-                DropdownItem(
+                ChoiceItem(
                     label = "Background shape",
                     options = WidgetPrefs.BackgroundShape.labels,
                     selected = backgroundShape.label,
@@ -162,7 +153,7 @@ private fun WidgetConfigureScreen(
                         push()
                     }
                 )
-                DropdownItem(
+                ChoiceItem(
                     label = "Clock design",
                     options = WidgetPrefs.ClockLayout.labels,
                     selected = clockLayout.label,
@@ -212,7 +203,7 @@ private fun WidgetConfigureScreen(
                 }
             )
             if (showDate) {
-                DropdownItem(
+                ChoiceItem(
                     label = "Date format",
                     options = WidgetPrefs.DateFormats.map { it.first },
                     selected = WidgetPrefs.DateFormats

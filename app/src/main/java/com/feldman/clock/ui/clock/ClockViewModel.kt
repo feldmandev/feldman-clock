@@ -156,7 +156,8 @@ class ClockViewModel(application: Application) : AndroidViewModel(application) {
         val locationManager = getApplication<Application>()
             .getSystemService(Context.LOCATION_SERVICE) as LocationManager
         return locationManager.allProviders
-            .mapNotNull { locationManager.getLastKnownLocation(it) }
+            // Holding the permission is not all: location can still be refused to the app, and then this throws.
+            .mapNotNull { runCatching { locationManager.getLastKnownLocation(it) }.getOrNull() }
             .maxByOrNull { it.time }
     }
 

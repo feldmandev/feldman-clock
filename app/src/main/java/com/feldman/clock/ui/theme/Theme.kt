@@ -1,14 +1,8 @@
 package com.feldman.clock.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import com.feldman.motion.isMotionDarkTheme
 
+/** Whether the app is dark right now, which its own theme setting decides before the system does. */
 @Composable
-fun isDarkTheme(): Boolean {
-    val context = LocalContext.current
-    val systemDark = isSystemInDarkTheme()
-
-    return systemDark
-
-}
+fun isDarkTheme(): Boolean = isMotionDarkTheme()
