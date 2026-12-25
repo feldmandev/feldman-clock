@@ -53,7 +53,9 @@ Privacy policy URL: <https://clock.album.style/privacy>, published from
 | --- | --- |
 | **Exact alarms** (`USE_EXACT_ALARM`) | Required. Declare as an **alarm clock app** — this is the permitted use case, and the app's core function is alarms. |
 | **Full-screen intent** (`USE_FULL_SCREEN_INTENT`) | Required, for the alarm firing screen on a locked device. Same justification. |
-| **Foreground services** | `mediaPlayback` (alarm ringtone), `specialUse` (timer countdown, stopwatch). For `specialUse` Play requires a written justification — the manifest `PROPERTY_SPECIAL_USE_FGS_SUBTYPE` values are the text to reuse. |
+| **Foreground services** | `mediaPlayback` (alarm sound) and `specialUse` (running timer), both declared as "Other" with a text and an unlisted video: [alarm](https://youtu.be/LZIAJuCN0bE), [timer](https://youtu.be/1DXPdvtWG9o). The stopwatch service declares `specialUse` but never enters the foreground, so it isn't claimed. |
+| **App signing** | Play signs with the Feldman key (same certificate as the GitHub APKs), so the two can update each other. |
+| **Target age** | 13 and up. Adding 9-12 brings in the Families policy. |
 | **`QUERY_ALL_PACKAGES`** | **Removed.** It was declared but never used. Do not re-add — Play restricts it to a narrow allowlist that a clock app does not qualify for. |
 | **Location** | Approximate only, optional, foreground only. No background location. |
 | **`SYSTEM_ALERT_WINDOW`** | ⚠️ Declared, but setup no longer asks for it and the app never creates an overlay window. See "Open items". |
