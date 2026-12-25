@@ -80,7 +80,7 @@ class AtAGlanceProvider : ContentProvider() {
     )
 
     companion object {
-        private const val AUTHORITY = "com.feldman.clock.at-a-glance"
+        private const val AUTHORITY = "${com.feldman.clock.BuildConfig.APPLICATION_ID}.at-a-glance"
         @JvmField val CONTENT_URI: Uri = Uri.parse("content://$AUTHORITY/timers")
         private val COLUMNS = arrayOf("_id", "label", "state", "remaining_millis")
         private const val STATE_RUNNING = "running"

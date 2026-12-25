@@ -21,7 +21,7 @@ import com.feldman.clock.BuildConfig
 import com.feldman.clock.ui.settings.SettingsCategoryColor
 import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
 import java.io.File
 import androidx.core.net.toUri
 
@@ -50,7 +50,7 @@ fun AboutSettingsPage(
         }
     }
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = "About",
@@ -59,17 +59,17 @@ fun AboutSettingsPage(
             )
         }
     ) {
-        title("About")
-        section {
-            item { InfoItem("Version", BuildConfig.VERSION_NAME) }
-            pageItem(
+        Title("About")
+        Section {
+            Item { InfoItem("Version", BuildConfig.VERSION_NAME) }
+            PageItem(
                 title = "Fork of BlackyHawky/Clock",
                 description = "View the original project on GitHub",
                 onClick = { openLink("https://github.com/BlackyHawky/Clock") }
             )
-            item { InfoItem("UI and code rewrite", "Rewritten with Kotlin and Jetpack Compose") }
-            item { InfoItem("Developer", "feldman") }
-            pageItem(
+            Item { InfoItem("UI and code rewrite", "Rewritten with Kotlin and Jetpack Compose") }
+            Item { InfoItem("Developer", "feldman") }
+            PageItem(
                 title = "Export Debug Logs",
                 description = "Save logs to External Storage",
                 onClick = {

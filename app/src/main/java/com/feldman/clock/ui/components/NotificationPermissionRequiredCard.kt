@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.feldman.motion.MotionButton
+import com.feldman.motion.MotionButtonDefaults
 import com.feldman.motion.MotionButtonState
 
 @Composable
@@ -71,12 +72,11 @@ fun NotificationPermissionRequiredCard(
             text = "Grant permission",
             onClick = onGrantClick,
             modifier = Modifier.fillMaxWidth(),
-            height = 64.dp,
-            fontSize = 20.sp,
-            defaultState = MotionButtonState(
+            sizes = MotionButtonDefaults.sizes(height = 64.dp, fontSize = 20.sp),
+            states = MotionButtonDefaults.states(default = MotionButtonState(
                 backgroundColor = colors.tertiary,
                 contentColor = colors.onTertiary
-            )
+            )),
         )
     }
 }

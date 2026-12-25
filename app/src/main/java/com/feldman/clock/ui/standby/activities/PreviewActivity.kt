@@ -24,7 +24,8 @@ import com.feldman.clock.app.ClockApplication
 import com.feldman.clock.settings.SettingsDAO
 import com.feldman.clock.ui.standby.screensavers.ClockStandby
 import com.feldman.clock.ui.standby.util.color.toComposeColor
-import com.feldman.motion.AppTheme
+import com.feldman.motion.MotionTheme
+import com.materialkolor.PaletteStyle
 
 private const val CLOCK_WIDGET_TOUCH_TAG = "ClockWidgetTouch"
 
@@ -76,7 +77,7 @@ class PreviewActivity : ComponentActivity() {
             SettingsDAO.getStandbyDynamicColor(prefs)
 
         setContent {
-            AppTheme(baseColor = if (!dynamicColor) clockColor else null, useVibrantPalette = if (!dynamicColor) vibrantPalette else null) {
+            MotionTheme(baseColor = if (!dynamicColor) clockColor else null, paletteStyle = if (dynamicColor) null else if (vibrantPalette) PaletteStyle.Vibrant else PaletteStyle.TonalSpot) {
                 Box(Modifier.fillMaxSize()) {
                     // The standby host provides its own close (X) control; a second,
                     // unrotated button here just floats in the wrong place.

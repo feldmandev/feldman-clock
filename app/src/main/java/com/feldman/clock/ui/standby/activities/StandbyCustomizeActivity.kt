@@ -14,14 +14,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.painterResource
 import com.feldman.clock.app.navigation.Dest
 import com.feldman.clock.ui.standby.pages.StandbySettingsPage
-import com.feldman.motion.AppTheme
+import com.feldman.motion.MotionTheme
 
 class StandbyCustomizeActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         setContent {
-            AppTheme {
+            MotionTheme {
                 val fabAction = remember { mutableStateOf<(() -> Unit)?>(null) }
 
                 Scaffold(

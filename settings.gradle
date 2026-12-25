@@ -12,6 +12,14 @@ plugins {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        exclusiveContent {
+            forRepository {
+                maven { url = uri(layout.settingsDirectory.dir('third_party/maven')) }
+            }
+            filter {
+                includeVersion('io.github.feldmandev', 'motion', 'beta65-floating-local')
+            }
+        }
         google()
         mavenCentral()
         maven { url = uri("https://jitpack.io") }

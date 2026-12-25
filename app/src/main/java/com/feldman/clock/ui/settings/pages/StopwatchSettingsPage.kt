@@ -17,7 +17,7 @@ import com.feldman.clock.ui.settings.SettingsCategoryColor
 import com.feldman.clock.ui.settings.SettingsTopBar
 import com.feldman.clock.ui.settings.rememberStringPreference
 import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,7 +44,7 @@ fun StopwatchSettingsPage(
         else -> "-1"
     }
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = "Stopwatch Settings",
@@ -53,9 +53,9 @@ fun StopwatchSettingsPage(
             )
         }
     ) {
-        title("Behavior")
-        section {
-            dropdownItem(
+        Title("Behavior")
+        Section {
+            DropdownItem(
                 label = "Volume Buttons",
                 options = listOf("Change Volume", "Snooze", "Dismiss", "Do nothing"),
                 selected = formatVolumeBehavior(volumeButtons),
@@ -63,6 +63,6 @@ fun StopwatchSettingsPage(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(100.dp)) }
+        Item { Spacer(modifier = Modifier.height(100.dp)) }
     }
 }

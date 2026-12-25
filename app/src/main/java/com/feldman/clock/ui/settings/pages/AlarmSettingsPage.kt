@@ -37,7 +37,7 @@ import com.feldman.clock.ui.settings.rememberIntPreference
 import com.feldman.clock.ui.settings.rememberIntStringPreference
 import com.feldman.clock.ui.settings.rememberStringPreference
 import com.feldman.clock.ui.theme.isDarkTheme
-import com.feldman.motion.SettingsScaffold
+import com.feldman.motion.MotionScaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,7 +96,7 @@ fun AlarmSettingsPage(
         else -> "0"
     }
 
-    SettingsScaffold(
+    MotionScaffold(
         topBar = {
             SettingsTopBar(
                 title = "Alarms Settings",
@@ -105,23 +105,23 @@ fun AlarmSettingsPage(
             )
         }
     ) {
-        title("Behavior")
-        section {
-            switchItem(
+        Title("Behavior")
+        Section {
+            SwitchItem(
                 title = "Flashlight",
                 checked = flashlightEnabled,
                 onCheckedChange = { flashlightEnabled = it }
             )
-            switchItem(
+            SwitchItem(
                 title = "Auto open firing screen",
                 checked = autoOpen,
                 onCheckedChange = { autoOpen = it }
             )
         }
 
-        title("Defaults for New Alarms")
-        section {
-            dropdownItem(
+        Title("Defaults for New Alarms")
+        Section {
+            DropdownItem(
                 label = "Snooze duration",
                 options = AlarmDurationOptions.Snooze.map { it.first },
                 selected = AlarmDurationOptions.Snooze.labelFor(defaultSnooze),
@@ -129,7 +129,7 @@ fun AlarmSettingsPage(
                     defaultSnooze = AlarmDurationOptions.Snooze.valueFor(it, defaultSnooze)
                 }
             )
-            dropdownItem(
+            DropdownItem(
                 label = "Silence after",
                 options = AlarmDurationOptions.AutoSilence.map { it.first },
                 selected = AlarmDurationOptions.AutoSilence.labelFor(defaultAutoSilence),
@@ -138,7 +138,7 @@ fun AlarmSettingsPage(
                         AlarmDurationOptions.AutoSilence.valueFor(it, defaultAutoSilence)
                 }
             )
-            dropdownItem(
+            DropdownItem(
                 label = "Increase volume gradually",
                 options = AlarmDurationOptions.Crescendo.map { it.first },
                 selected = AlarmDurationOptions.Crescendo.labelFor(defaultCrescendo),
@@ -148,34 +148,34 @@ fun AlarmSettingsPage(
             )
         }
 
-        title("Per-alarm Overrides")
-        section {
-            switchItem(
+        Title("Per-alarm Overrides")
+        Section {
+            SwitchItem(
                 title = "Snooze and silence duration",
                 checked = perAlarmAutoSilence,
                 onCheckedChange = { perAlarmAutoSilence = it }
             )
-            switchItem(
+            SwitchItem(
                 title = "Gradual volume increase",
                 checked = perAlarmCrescendo,
                 onCheckedChange = { perAlarmCrescendo = it }
             )
-            switchItem(
+            SwitchItem(
                 title = "Alarm volume",
                 checked = perAlarmVolume,
                 onCheckedChange = { perAlarmVolume = it }
             )
         }
 
-        title("Quick Actions")
-        section {
-            dropdownItem(
+        Title("Quick Actions")
+        Section {
+            DropdownItem(
                 label = "Flip Action",
                 options = actionOptions,
                 selected = actionIdToName(flipAction),
                 onSelected = { flipAction = actionNameToId(it) }
             )
-            dropdownItem(
+            DropdownItem(
                 label = "Shake Action",
                 options = actionOptions,
                 selected = actionIdToName(shakeAction),
@@ -183,16 +183,16 @@ fun AlarmSettingsPage(
             )
         }
 
-        item { Spacer(Modifier.height(16.dp)) }
+        Item { Spacer(Modifier.height(16.dp)) }
 
-        title("Notifications")
-        section {
-            switchItem(
+        Title("Notifications")
+        Section {
+            SwitchItem(
                 title = "Pre-alarm notification",
                 checked = notificationTime > 0,
                 onCheckedChange = { notificationTime = if (it) 10 else 0 }
             )
-            item(visible = notificationTime > 0) {
+            Item(visible = notificationTime > 0) {
                 Column(Modifier.fillMaxWidth()) {
                     Text(
                         "Time before: $notificationTime min",
@@ -209,7 +209,7 @@ fun AlarmSettingsPage(
             }
         }
 
-        title("Sound")
+        Title("Sound")
         val ringtoneLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.StartActivityForResult()
         ) { result ->
@@ -236,8 +236,8 @@ fun AlarmSettingsPage(
             }
         }
 
-        section {
-            pageItem(
+        Section {
+            PageItem(
                 title = "Default Alarm Sound",
                 description = ringtoneTitle,
                 onClick = {
@@ -253,6 +253,6 @@ fun AlarmSettingsPage(
             )
         }
 
-        item { Spacer(modifier = Modifier.height(100.dp)) }
+        Item { Spacer(modifier = Modifier.height(100.dp)) }
     }
 }

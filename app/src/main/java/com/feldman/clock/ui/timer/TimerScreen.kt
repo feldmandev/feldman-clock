@@ -2,6 +2,8 @@
 
 package com.feldman.clock.ui.timer
 
+import com.feldman.motion.rememberMotionExpressiveDesign
+import androidx.compose.ui.draw.clip
 import com.feldman.clock.R
 import com.feldman.clock.ui.theme.expressiveChromeColor
 import com.feldman.clock.ui.components.ClockAppBarIconButton
@@ -13,6 +15,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,10 +30,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,13 +78,20 @@ import com.feldman.clock.ui.timer.model.Timer
 import com.feldman.clock.ui.timer.model.TimerState
 import kotlinx.coroutines.delay
 import com.feldman.clock.core.util.isScreenWide
-import com.feldman.motion.FontAxes
+import com.feldman.motion.MotionLevel
+import com.feldman.motion.rememberMotionLevel
+import com.feldman.motion.MotionBottomBarSpacer
+import com.feldman.motion.MotionCard
+import com.feldman.motion.MotionItemPosition
+import com.feldman.motion.MotionSectionDefaults
+import com.feldman.motion.MotionFontAxes
 import com.feldman.motion.MotionButton
+import com.feldman.motion.MotionButtonDefaults
 import com.feldman.motion.MotionButtonState
 import com.feldman.clock.app.navigation.Dest
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalContext
-import com.feldman.motion.feldmanFont
+import com.feldman.motion.MotionFonts
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -139,10 +150,10 @@ fun TimerScreen(
         val beforeList = displayTimers
         val toggledIndex = beforeList.indexOfFirst { it.id == id }
         val currentFirstVisible = listState.firstVisibleItemIndex
-        
+
         // Perform the toggle
         viewModel.toggleTimer(id)
-        
+
         // After recomposition, LazyColumn will recalculate
         // We need to adjust scroll if item moved above our viewport
         if (toggledIndex < currentFirstVisible) {
@@ -157,9 +168,9 @@ fun TimerScreen(
 
     LaunchedEffect(displayTimers) {
         val snap = restoreScroll ?: return@LaunchedEffect
-        
+
         delay(1)
-        
+
         if (displayTimers.isNotEmpty() && !listState.isScrollInProgress) {
             val targetIndex = snap.first.coerceIn(0, displayTimers.lastIndex)
             listState.scrollToItem(targetIndex, snap.second)
@@ -216,8 +227,16 @@ fun TimerScreen(
             )
         }
     ) { innerPadding ->
-        ExpressiveContentSurface(modifier = Modifier.padding(innerPadding)) {
-            Box(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
+        ExpressiveContentSurface(modifier = Modifier.padding(innerPadding), chromeColor = colorScheme.background) {
+            Box(
+                modifier = Modifier.fillMaxSize()
+                    .padding(start = 12.dp, top = 12.dp, end = 12.dp)
+                    .then(
+                        if (rememberMotionExpressiveDesign()) {
+                            Modifier.clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                        } else Modifier
+                    )
+            ) {
 
         if (!hasNotificationPermission) {
             NotificationPermissionRequiredCard(
@@ -240,19 +259,17 @@ fun TimerScreen(
                 //Wide screen -> grid
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    contentPadding = PaddingValues(bottom = 180.dp)
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing),
+                    verticalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing),
                 ) {
-                    items(
+                    itemsIndexed(
                         items = displayTimers,
-                        key = { it.id }
-                    ) { timer ->
+                        key = { _, timer -> timer.id }
+                    ) { index, timer ->
                         TimerItem(
                             timer = timer,
+                            position = MotionItemPosition.Alone,
                             onToggle = { toggleTimerPreserveScroll(timer.id) },
                             onDelete = { viewModel.deleteTimer(timer.id) },
                             onPlayRequest = { id -> pendingScrollToId = id },
@@ -260,23 +277,28 @@ fun TimerScreen(
                             modifier = Modifier.animateItem()
                         )
                     }
+                    item(span = { GridItemSpan(maxLineSpan) }) { MotionBottomBarSpacer() }
                 }
 
             } else {
                 //Phone / narrow -> single column
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing),
                 ) {
-                    items(
+                    itemsIndexed(
                         items = displayTimers,
-                        key = { it.id }
-                    ) { timer ->
+                        key = { _, timer -> timer.id }
+                    ) { index, timer ->
                         TimerItem(
                             timer = timer,
+                            position = when {
+                                displayTimers.size == 1 -> MotionItemPosition.Alone
+                                index == 0 -> MotionItemPosition.Start
+                                index == displayTimers.lastIndex -> MotionItemPosition.End
+                                else -> MotionItemPosition.Middle
+                            },
                             onToggle = { toggleTimerPreserveScroll(timer.id) },
                             onDelete = { viewModel.deleteTimer(timer.id) },
                             onPlayRequest = { id -> pendingScrollToId = id },
@@ -285,7 +307,7 @@ fun TimerScreen(
                         )
                     }
                     item {
-                        Spacer(modifier = Modifier.height(180.dp))
+                        MotionBottomBarSpacer()
                     }
                 }
             }
@@ -295,7 +317,7 @@ fun TimerScreen(
         }
     }
 
-    
+
     if (showAddDialog) {
         TimerCreateDialog(
             onDismiss = { showAddDialog = false },
@@ -317,7 +339,7 @@ fun TimerCreateDialog(
     onCreate: (hours: Int, minutes: Int, seconds: Int, label: String) -> Unit
 ) {
     var input by remember { mutableStateOf("") }
-    
+
     // Parse input into hours, minutes, seconds
     val (hours, minutes, seconds) = remember(input) {
         val digits = input.padStart(6, '0').takeLast(6)
@@ -344,13 +366,13 @@ fun TimerCreateDialog(
                     Text(
                         text = String.format(LocalLocale.current.platformLocale, "%02d", hours),
                         fontSize = 48.sp,
-                        fontFamily = feldmanFont,
+                        fontFamily = MotionFonts.Default,
                         color = colorScheme.onSurface
                     )
                     Text(
                         text = "h",
                         fontSize = 20.sp,
-                        fontFamily = feldmanFont,
+                        fontFamily = MotionFonts.Default,
                         modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
                     )
 
@@ -359,13 +381,13 @@ fun TimerCreateDialog(
                     Text(
                         text = String.format(LocalLocale.current.platformLocale, "%02d", minutes),
                         fontSize = 48.sp,
-                        fontFamily = feldmanFont,
+                        fontFamily = MotionFonts.Default,
                         color = colorScheme.onSurface
                     )
                     Text(
                         text = "m",
                         fontSize = 20.sp,
-                        fontFamily = feldmanFont,
+                        fontFamily = MotionFonts.Default,
                         modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
                     )
 
@@ -374,22 +396,22 @@ fun TimerCreateDialog(
                     Text(
                         text = String.format(LocalLocale.current.platformLocale, "%02d", seconds),
                         fontSize = 48.sp,
-                        fontFamily = feldmanFont,
+                        fontFamily = MotionFonts.Default,
                         color = colorScheme.onSurface
                     )
                     Text(
                         text = "s",
                         fontSize = 20.sp,
-                        fontFamily = feldmanFont(weight = 350),
+                        fontFamily = MotionFonts.feldman(weight = 350),
                         modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
                     )
                 }
 
-                
+
                 // Numpad
                 Column(
                     modifier = Modifier.padding(horizontal = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing)
                 ) {
                     // Row 1: 1 2 3
                     Row(
@@ -397,45 +419,45 @@ fun TimerCreateDialog(
                         horizontalArrangement = Arrangement.Center
                     ) {
                         NumpadButton("1") { input += "1" }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(MotionSectionDefaults.ItemSpacing))
                         NumpadButton("2") { input += "2" }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(MotionSectionDefaults.ItemSpacing))
                         NumpadButton("3") { input += "3" }
                     }
-                    
+
                     // Row 2: 4 5 6
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center
                     ) {
                         NumpadButton("4") { input += "4" }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(MotionSectionDefaults.ItemSpacing))
                         NumpadButton("5") { input += "5" }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(MotionSectionDefaults.ItemSpacing))
                         NumpadButton("6") { input += "6" }
                     }
-                    
+
                     // Row 3: 7 8 9
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center
                     ) {
                         NumpadButton("7") { input += "7" }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(MotionSectionDefaults.ItemSpacing))
                         NumpadButton("8") { input += "8" }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(MotionSectionDefaults.ItemSpacing))
                         NumpadButton("9") { input += "9" }
                     }
-                    
+
                     // Row 4: 00 0 delete
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center
                     ) {
                         NumpadButton("00") { input += "00" }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(MotionSectionDefaults.ItemSpacing))
                         NumpadButton("0") { input += "0" }
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(MotionSectionDefaults.ItemSpacing))
                         BackspaceButton(
                             onClick = {
                                 if (input.isNotEmpty()) {
@@ -451,38 +473,32 @@ fun TimerCreateDialog(
             MotionButton(
                 onClick = { onCreate(hours, minutes, seconds, "") },
                 text = "Create",
-                width = 80.dp,
-                height = 40.dp,
-                defaultState = MotionButtonState(
+                sizes = MotionButtonDefaults.sizes(width = 80.dp, height = 40.dp, fontSize = 14.sp),
+                states = MotionButtonDefaults.states(default = MotionButtonState(
                     backgroundColor = colorScheme.primary,
                     contentColor = colorScheme.onPrimary,
-                    cornerRadius = 50f
-                ),
-                defaultPressedState = MotionButtonState(
+                    cornerPercent = 50f
+                ), defaultPressed = MotionButtonState(
                     backgroundColor = colorScheme.primary,
                     contentColor = colorScheme.onPrimary,
-                    cornerRadius = 32f
-                ),
-                fontSize = 14.sp
+                    cornerPercent = 32f
+                )),
             )
         },
         dismissButton = {
             MotionButton(
                 onClick = onDismiss,
                 text = "Cancel",
-                width = 80.dp,
-                height = 40.dp,
-                defaultState = MotionButtonState(
+                sizes = MotionButtonDefaults.sizes(width = 80.dp, height = 40.dp, fontSize = 14.sp),
+                states = MotionButtonDefaults.states(default = MotionButtonState(
                     backgroundColor = Color.Transparent,
                     contentColor = colorScheme.primary,
-                    cornerRadius = 50f,
-                ),
-                defaultPressedState = MotionButtonState(
+                    cornerPercent = 50f,
+                ), defaultPressed = MotionButtonState(
                     backgroundColor = Color.Transparent,
                     contentColor = colorScheme.primary,
-                    cornerRadius = 40f,
-                ),
-                fontSize = 14.sp
+                    cornerPercent = 40f,
+                )),
             )
         }
     )
@@ -497,22 +513,21 @@ fun NumpadButton(
         text = text,
         onClick = onClick,
         modifier = Modifier.size(70.dp),
-        // Use defaultState to define the idle look
-        defaultState = MotionButtonState(
+        sizes = MotionButtonDefaults.sizes(fontSize = 24.sp),
+        states = MotionButtonDefaults.states(
+            default = MotionButtonState(
             backgroundColor = colorScheme.surfaceContainer,
             contentColor = colorScheme.onSurface,
-            cornerRadius = 50f, // Circle-ish idle
-            fontAxes = FontAxes(weight = 600, width = 100f)
+            cornerPercent = 50f,
+            fontAxes = MotionFontAxes(weight = 600, width = 100f)
         ),
-        // defaultPressedState is automatically calculated by MotionButton
-        // if not provided, but you can override it for a specific corner radius (16dp = ~23f)
-        defaultPressedState = MotionButtonState(
+            defaultPressed = MotionButtonState(
             backgroundColor = colorScheme.primaryContainer,
             contentColor = colorScheme.onPrimaryContainer,
-            cornerRadius = 32f, // 16dp equivalent
-            fontAxes = FontAxes(weight = 500, width = 125f)
+            cornerPercent = 32f,
+            fontAxes = MotionFontAxes(weight = 500, width = 125f)
         ),
-        fontSize = 24.sp
+        ),
     )
 }
 
@@ -521,24 +536,24 @@ fun BackspaceButton(
     onClick: () -> Unit
 ) {
     MotionButton(
-        icon = MotionButton.drawable.ic_backspace,
+        icon = painterResource(R.drawable.ic_backspace),
         onClick = onClick,
         modifier = Modifier.size(70.dp),
-        defaultState = MotionButtonState(
+        sizes = MotionButtonDefaults.sizes(iconSize = 24.dp),
+        states = MotionButtonDefaults.states(
+            default = MotionButtonState(
             backgroundColor = colorScheme.surfaceContainer,
             contentColor = colorScheme.onSurface,
-            cornerRadius = 50f, // Circle-ish idle
-            fontAxes = FontAxes(weight = 600, width = 100f)
+            cornerPercent = 50f,
+            fontAxes = MotionFontAxes(weight = 600, width = 100f)
         ),
-        // defaultPressedState is automatically calculated by MotionButton
-        // if not provided, but you can override it for a specific corner radius (16dp = ~23f)
-        defaultPressedState = MotionButtonState(
+            defaultPressed = MotionButtonState(
             backgroundColor = colorScheme.primaryContainer,
             contentColor = colorScheme.onPrimaryContainer,
-            cornerRadius = 32f, // 16dp equivalent
-            fontAxes = FontAxes(weight = 500, width = 125f)
+            cornerPercent = 32f,
+            fontAxes = MotionFontAxes(weight = 500, width = 125f)
         ),
-        iconSize = 24.dp
+        ),
     )
 }
 
@@ -580,9 +595,12 @@ fun TimerItem(
     onDelete: () -> Unit,
     onPlayRequest: (Long) -> Unit,
     viewModel: TimerViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    position: MotionItemPosition = MotionItemPosition.Alone
 ) {
     var visible by remember { mutableStateOf(true) }
+    val motionLevel = rememberMotionLevel()
+    val dismissDurationMillis = if (motionLevel == MotionLevel.NONE) 0 else 220
     var showLabelDialog by remember { mutableStateOf(false) }
 
     if (showLabelDialog) {
@@ -596,9 +614,9 @@ fun TimerItem(
         )
     }
 
-    LaunchedEffect(visible) {
+    LaunchedEffect(visible, dismissDurationMillis) {
         if (!visible) {
-            delay(220)
+            delay(dismissDurationMillis.toLong())
             onDelete()
         }
     }
@@ -607,22 +625,18 @@ fun TimerItem(
         modifier = modifier,
         exit = shrinkVertically(
             shrinkTowards = Alignment.Top,
-            animationSpec = tween(220, easing = FastOutSlowInEasing)
+            animationSpec = tween(dismissDurationMillis, easing = FastOutSlowInEasing)
         ) + fadeOut(
-            animationSpec = tween(150)
+            animationSpec = tween(if (motionLevel == MotionLevel.NONE) 0 else 150)
         )
     ) {
-        Card(
-            onClick = { showLabelDialog = true },
-            modifier = Modifier
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = colorScheme.surfaceContainerHigh
-            )
+        MotionCard(
+            position = position,
+            containerColor = colorScheme.surfaceContainerHigh,
+            contentPadding = 0.dp
         ) {
             Box(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().clickable { showLabelDialog = true }
             ) {
 
                 Button(
@@ -655,7 +669,7 @@ fun TimerItem(
                         Text(
                             text = title,
                             fontSize = 20.sp,
-                            fontFamily = feldmanFont(weight = 400, width = 100f),
+                            fontFamily = MotionFonts.feldman(weight = 400, width = 100f),
                             color = colorScheme.onSurface
                         )
                     }
@@ -690,7 +704,7 @@ fun TimerItem(
                                 Text(
                                     text = formatTime(timer.remainingTimeInMillis),
                                     fontSize = 48.sp,
-                                    fontFamily = feldmanFont(weight = 300, width = 75f),
+                                    fontFamily = MotionFonts.feldman(weight = 300, width = 75f),
                                     color = colorScheme.onSurface,
                                     modifier = Modifier.align(Alignment.Center)
                                 )
@@ -718,7 +732,7 @@ fun TimerItem(
 
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            verticalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing)
                         ) {
 
                             MotionButton(
@@ -727,25 +741,26 @@ fun TimerItem(
                                     .height(80.dp)
                                     .width(120.dp),
                                 onClick = { viewModel.addOneMinute(timer.id) },
-                                fontSize = 24.sp,
-                                // Define the idle state using your custom color helper
-                                defaultState = MotionButtonState(
+                                sizes = MotionButtonDefaults.sizes(fontSize = 24.sp),
+                                states = MotionButtonDefaults.states(
+                                    default = MotionButtonState(
                                     backgroundColor = colorScheme.lighterSurfaceVariant(),
                                     contentColor = colorScheme.onSurface,
-                                    cornerRadius = 50f,
-                                    fontAxes = FontAxes(weight = 600, width = 100f)
+                                    cornerPercent = 50f,
+                                    fontAxes = MotionFontAxes(weight = 600, width = 100f)
                                 ),
-                                defaultPressedState = MotionButtonState(
+                                    defaultPressed = MotionButtonState(
                                     backgroundColor = colorScheme.secondaryContainer,
                                     contentColor = colorScheme.onSecondaryContainer,
-                                    fontAxes = FontAxes(weight = 500, width = 115f)
-                                )
+                                    fontAxes = MotionFontAxes(weight = 500, width = 115f)
+                                ),
+                                ),
                             )
                             MotionButton(
                                 icon = when (timer.state) {
-                                    TimerState.RUNNING -> MotionButton.drawable.ic_pause
-                                    TimerState.EXPIRED -> MotionButton.drawable.ic_refresh
-                                    else -> MotionButton.drawable.ic_play_arrow
+                                    TimerState.RUNNING -> painterResource(R.drawable.ic_pause)
+                                    TimerState.EXPIRED -> painterResource(R.drawable.ic_refresh)
+                                    else -> painterResource(R.drawable.ic_play_arrow)
                                 },
                                 modifier = Modifier
                                     .height(80.dp)
@@ -758,7 +773,7 @@ fun TimerItem(
                                         onPlayRequest(timer.id)
                                     }
                                 },
-                                iconSize = 28.dp
+                                sizes = MotionButtonDefaults.sizes(iconSize = 28.dp),
                             )
                         }
                     }

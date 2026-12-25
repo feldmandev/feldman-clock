@@ -19,8 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.feldman.clock.R
+import com.feldman.clock.app.ClockApp
+import com.feldman.clock.app.navigation.Dest
 import com.feldman.clock.ui.LocalShowSnackbar
 import com.feldman.clock.ui.settings.pages.AboutSettingsPage
+import com.feldman.clock.ui.settings.pages.BedtimeSettingsPage
 import com.feldman.clock.ui.settings.pages.AlarmSettingsPage
 import com.feldman.clock.ui.settings.pages.BackupSettingsPage
 import com.feldman.clock.ui.settings.pages.ClockSettingsPage
@@ -43,50 +46,8 @@ import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 
 @Composable
-fun SettingsNavigation(onBack: () -> Unit) {
-    val backStack = rememberMotionDestBackStack(SettingsDestination.Overview)
-    val navigationState = rememberMotionNavigationState(
-        backStack = backStack.backStack,
-        topLevelDestinations = listOf(SettingsDestination.Overview),
-        motionLevel = rememberMotionLevel(),
-        showsBottomBar = { false }
-    )
-    val activeDestination = backStack.backStack.lastOrNull()
-    var fabAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-
-    LaunchedEffect(activeDestination) {
-        if (activeDestination != SettingsDestination.Standby) fabAction = null
-    }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        MotionNavHost(
-            backStack = backStack,
-            destinations = settingsDestinations,
-            navigationState = navigationState,
-            modifier = Modifier.fillMaxSize(),
-            onRootBack = onBack,
-            onFabAction = { registeredAction ->
-                fabAction = { registeredAction {} }
-            }
-        )
-        if (activeDestination == SettingsDestination.Standby) {
-            fabAction?.let { action ->
-                LargeFloatingActionButton(
-                    onClick = action,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(16.dp),
-                    containerColor = colorScheme.tertiaryContainer,
-                    contentColor = colorScheme.onTertiaryContainer
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_play_arrow),
-                        contentDescription = "Preview"
-                    )
-                }
-            }
-        }
-    }
+fun SettingsNavigation(onBack: () -> Unit, startDestination: MotionDest = Dest.Settings) {
+    ClockApp(startDestination = startDestination, onRootBack = onBack)
 }
 
 @Serializable
@@ -94,28 +55,23 @@ fun SettingsNavigation(onBack: () -> Unit) {
 sealed class SettingsDestination : MotionDest {
     @Serializable
     @Parcelize
-    data object Overview : SettingsDestination() {
-        override val label = "Settings"
-        override val pane = MotionPaneType.LIST
+    data object Bedtime : SettingsDestination() {
+        override val label = "Bedtime"
+        override val pane = MotionPaneType.DETAIL
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
-        override fun Content(
-            onNavigate: MotionNavigator,
-            onBack: () -> Unit,
-            searchQuery: String,
-            onFabAction: ((() -> Unit) -> Unit) -> Unit
-        ) {
-            SettingsOverviewPage(onNavigate = onNavigate, onBack = onBack)
+        override fun Content(onNavigate: MotionNavigator, onBack: () -> Unit, searchQuery: String, onFabAction: ((() -> Unit) -> Unit) -> Unit) {
+            BedtimeSettingsPage(onBack)
         }
     }
-
     @Serializable
     @Parcelize
     data object Appearance : SettingsDestination() {
         override val label = "Appearance"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -129,7 +85,7 @@ sealed class SettingsDestination : MotionDest {
     data object Alarms : SettingsDestination() {
         override val label = "Alarms Settings"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -143,7 +99,7 @@ sealed class SettingsDestination : MotionDest {
     data object Timers : SettingsDestination() {
         override val label = "Timers Settings"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -157,7 +113,7 @@ sealed class SettingsDestination : MotionDest {
     data object Stopwatch : SettingsDestination() {
         override val label = "Stopwatch Settings"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -171,7 +127,7 @@ sealed class SettingsDestination : MotionDest {
     data object WorldClock : SettingsDestination() {
         override val label = "World Clock Settings"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -185,7 +141,7 @@ sealed class SettingsDestination : MotionDest {
     data object Clock : SettingsDestination() {
         override val label = "Clock Settings"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -199,7 +155,7 @@ sealed class SettingsDestination : MotionDest {
     data object Widgets : SettingsDestination() {
         override val label = "Widgets"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -213,7 +169,7 @@ sealed class SettingsDestination : MotionDest {
     data object Notifications : SettingsDestination() {
         override val label = "Notifications Settings"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -227,7 +183,7 @@ sealed class SettingsDestination : MotionDest {
     data object Backup : SettingsDestination() {
         override val label = "Backup & Restore"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -242,7 +198,7 @@ sealed class SettingsDestination : MotionDest {
     data object Standby : SettingsDestination() {
         override val label = "Standby"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -266,7 +222,7 @@ sealed class SettingsDestination : MotionDest {
     data object About : SettingsDestination() {
         override val label = "About"
         override val pane = MotionPaneType.DETAIL
-        override val parent: MotionDest = Overview
+        override val parent: MotionDest = Dest.Settings
         override val showNavigation = false
 
         @Composable
@@ -276,8 +232,8 @@ sealed class SettingsDestination : MotionDest {
     }
 }
 
-private val settingsDestinations: List<MotionDest> = listOf(
-    SettingsDestination.Overview,
+val settingsDestinations: List<MotionDest> = listOf(
+    SettingsDestination.Bedtime,
     SettingsDestination.Appearance,
     SettingsDestination.Alarms,
     SettingsDestination.Timers,

@@ -59,12 +59,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.feldman.clock.core.data.stopwatch.Lap
 import com.feldman.clock.core.data.Stopwatch
 import com.feldman.clock.core.util.isScreenWide
-import com.feldman.motion.FontAxes
+import com.feldman.motion.MotionCard
+import com.feldman.motion.MotionItemPosition
+import com.feldman.motion.motionBottomBarClearance
+import com.feldman.motion.MotionSectionDefaults
+import com.feldman.motion.MotionFontAxes
 import com.feldman.motion.MotionButton
+import com.feldman.motion.MotionButtonDefaults
 import com.feldman.motion.MotionButtonState
-import com.feldman.motion.LocalBottomBarHeight
 import com.feldman.clock.app.navigation.Dest
-import com.feldman.motion.feldmanFont
+import com.feldman.motion.MotionFonts
 
 @Composable
 private fun StopwatchNarrowLayout(viewModel: StopwatchViewModel = viewModel()) {
@@ -78,7 +82,7 @@ private fun StopwatchNarrowLayout(viewModel: StopwatchViewModel = viewModel()) {
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = LocalBottomBarHeight.current + 24.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         item {
@@ -89,14 +93,11 @@ private fun StopwatchNarrowLayout(viewModel: StopwatchViewModel = viewModel()) {
                 icon = if (running) "pause" else "play_arrow",
                 onClick = { viewModel.toggleStartPause() },
                 modifier = Modifier.fillMaxWidth(),
-                height = 68.dp,
-                iconSize = 28.dp,
-                fontSize = 23.sp,
-                defaultState = MotionButtonState(
+                sizes = MotionButtonDefaults.sizes(height = 68.dp, iconSize = 28.dp, fontSize = 23.sp),
+                states = MotionButtonDefaults.states(default = MotionButtonState(
                     backgroundColor = colorScheme.primary,
                     contentColor = colorScheme.onPrimary,
-                    cornerRadius = 50f
-                )
+                    cornerPercent = 50f))
             )
             if (active) {
                 Spacer(Modifier.height(8.dp))
@@ -106,9 +107,9 @@ private fun StopwatchNarrowLayout(viewModel: StopwatchViewModel = viewModel()) {
                         icon = "restart_alt",
                         onClick = { viewModel.reset() },
                         modifier = Modifier.weight(1f),
-                        height = 52.dp,
-                        defaultState = MotionButtonState(backgroundColor = colorScheme.surfaceContainerHigh,
-                            contentColor = colorScheme.onSurface, cornerRadius = 50f)
+                        sizes = MotionButtonDefaults.sizes(height = 52.dp),
+                        states = MotionButtonDefaults.states(default = MotionButtonState(backgroundColor = colorScheme.surfaceContainerHigh,
+                            contentColor = colorScheme.onSurface, cornerPercent = 50f))
                     )
                     if (running) {
                         MotionButton(
@@ -116,9 +117,9 @@ private fun StopwatchNarrowLayout(viewModel: StopwatchViewModel = viewModel()) {
                             icon = painterResource(R.drawable.ic_laps),
                             onClick = { viewModel.lap() },
                             modifier = Modifier.weight(1f),
-                            height = 52.dp,
-                            defaultState = MotionButtonState(backgroundColor = colorScheme.secondaryContainer,
-                                contentColor = colorScheme.onSecondaryContainer, cornerRadius = 50f)
+                            sizes = MotionButtonDefaults.sizes(height = 52.dp),
+                            states = MotionButtonDefaults.states(default = MotionButtonState(backgroundColor = colorScheme.secondaryContainer,
+                                contentColor = colorScheme.onSecondaryContainer, cornerPercent = 50f))
                         )
                     }
                 }
@@ -128,9 +129,10 @@ private fun StopwatchNarrowLayout(viewModel: StopwatchViewModel = viewModel()) {
         if (uiState.laps.size > 1) {
             itemsIndexed(uiState.laps) { index, lap ->
                 LapItem(lap = lap, index = index, total = uiState.laps.size, isLatest = lap.lapNumber == uiState.laps.size)
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(MotionSectionDefaults.ItemSpacing))
             }
         }
+        item { Spacer(Modifier.motionBottomBarClearance()) }
     }
 }
 
@@ -164,7 +166,7 @@ private fun StopwatchDial(elapsedMillis: Long) {
             text = formatStopwatchTime(elapsedMillis),
             modifier = Modifier.fillMaxWidth(.77f),
             color = colorScheme.onPrimaryContainer,
-            style = typography.displayMedium.copy(fontFamily = feldmanFont, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
+            style = typography.displayMedium.copy(fontFamily = MotionFonts.Default, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum"),
             textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
             autoSize = TextAutoSize.StepBased(minFontSize = 20.sp, maxFontSize = 48.sp, stepSize = 1.sp)
         )
@@ -196,7 +198,7 @@ private fun StopwatchWideLayout(
                 style = typography.displayLarge.copy(
                     fontSize = 64.sp,
                     fontWeight = FontWeight.Light,
-                    fontFamily = feldmanFont,
+                    fontFamily = MotionFonts.Default,
                     fontFeatureSettings = "tnum"
                 ),
                 color = colorScheme.onBackground,
@@ -211,7 +213,7 @@ private fun StopwatchWideLayout(
                         .weight(1f)
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp)),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(MotionSectionDefaults.ItemSpacing),
                     contentPadding = PaddingValues(bottom = 8.dp)
                 ) {
                     itemsIndexed(uiState.laps) { index, lap ->
@@ -246,7 +248,7 @@ private fun StopwatchWideLayout(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            StopwatchButtons(viewModel, spacing = 8.dp)
+            StopwatchButtons(viewModel)
         }
     }
 }
@@ -254,7 +256,7 @@ private fun StopwatchWideLayout(
 @Composable
 private fun ColumnScope.StopwatchButtons(
     viewModel: StopwatchViewModel,
-    spacing: androidx.compose.ui.unit.Dp = 12.dp
+    spacing: androidx.compose.ui.unit.Dp = MotionSectionDefaults.ItemSpacing
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val isRunning = uiState.status == Stopwatch.State.RUNNING
@@ -273,31 +275,27 @@ private fun ColumnScope.StopwatchButtons(
             .fillMaxWidth()
             .weight(1f)
             .heightIn(max = 120.dp),
-        height = Dp.Unspecified,
-        width = Dp.Unspecified,
-        iconSize = buttonIconSize,
-        fontSize = buttonFontSize,
-        // Idle / Unselected (Start)
-        defaultState = MotionButtonState(
+        sizes = MotionButtonDefaults.sizes(height = Dp.Unspecified, width = Dp.Unspecified, iconSize = buttonIconSize, fontSize = buttonFontSize),
+        states = MotionButtonDefaults.states(
+            default = MotionButtonState(
             backgroundColor = colorScheme.tertiaryContainer,
             contentColor = colorScheme.onTertiaryContainer,
-            cornerRadius = 50f,
-            fontAxes = FontAxes(weight = 500, width = 100f)
+            cornerPercent = 50f,
+            fontAxes = MotionFontAxes(weight = 500, width = 100f)
         ),
-        // Active / Selected (Stop)
-        selectedState = MotionButtonState(
-            backgroundColor = Color(0xFFFF7165),
-            contentColor = Color(0xFF490002),
-            cornerRadius = 32f,
-            fontAxes = FontAxes(weight = 500, width = 110f)
+            selected = MotionButtonState(
+            backgroundColor = colorScheme.errorContainer,
+            contentColor = colorScheme.onErrorContainer,
+            cornerPercent = 32f,
+            fontAxes = MotionFontAxes(weight = 500, width = 110f)
         ),
-        // Pressed State (Squish effect)
-        selectedPressedState = MotionButtonState(
-            backgroundColor = Color(0xFFFF7165),
-            contentColor = Color(0xFF490002),
-            cornerRadius = 24f,
-            fontAxes = FontAxes(weight = 400, width = 90f)
-        )
+            selectedPressed = MotionButtonState(
+            backgroundColor = colorScheme.errorContainer,
+            contentColor = colorScheme.onErrorContainer,
+            cornerPercent = 24f,
+            fontAxes = MotionFontAxes(weight = 400, width = 90f)
+        ),
+        ),
     )
 
     Spacer(Modifier.height(spacing))
@@ -312,22 +310,18 @@ private fun ColumnScope.StopwatchButtons(
                 .fillMaxWidth()
                 .weight(1f)
                 .heightIn(max = 100.dp),
-            height = Dp.Unspecified,
-            width = Dp.Unspecified,
-            iconSize = buttonIconSize,
-            fontSize = buttonFontSize,
-            defaultState = MotionButtonState(
+            sizes = MotionButtonDefaults.sizes(height = Dp.Unspecified, width = Dp.Unspecified, iconSize = buttonIconSize, fontSize = buttonFontSize),
+            states = MotionButtonDefaults.states(default = MotionButtonState(
                 backgroundColor = colorScheme.surfaceVariant,
                 contentColor = colorScheme.onSurfaceVariant,
-                cornerRadius = 50f,
-                fontAxes = FontAxes(weight = 500, width = 100f)
-            ),
-            defaultPressedState = MotionButtonState(
+                cornerPercent = 50f,
+                fontAxes = MotionFontAxes(weight = 500, width = 100f)
+            ), defaultPressed = MotionButtonState(
                 backgroundColor = colorScheme.surfaceVariant,
                 contentColor = colorScheme.onSurfaceVariant,
-                cornerRadius = 32f,
-                fontAxes = FontAxes(weight = 400, width = 125f)
-            )
+                cornerPercent = 32f,
+                fontAxes = MotionFontAxes(weight = 400, width = 125f)
+            )),
         )
     } else {
         Spacer(
@@ -350,22 +344,18 @@ private fun ColumnScope.StopwatchButtons(
                 .fillMaxWidth()
                 .weight(1f)
                 .heightIn(max = 100.dp),
-            height = Dp.Unspecified,
-            width = Dp.Unspecified,
-            iconSize = buttonIconSize,
-            fontSize = buttonFontSize,
-            defaultState = MotionButtonState(
+            sizes = MotionButtonDefaults.sizes(height = Dp.Unspecified, width = Dp.Unspecified, iconSize = buttonIconSize, fontSize = buttonFontSize),
+            states = MotionButtonDefaults.states(default = MotionButtonState(
                 backgroundColor = colorScheme.secondaryContainer,
                 contentColor = colorScheme.onSecondaryContainer,
-                cornerRadius = 50f,
-                fontAxes = FontAxes(weight = 500, width = 100f)
-            ),
-            defaultPressedState = MotionButtonState(
+                cornerPercent = 50f,
+                fontAxes = MotionFontAxes(weight = 500, width = 100f)
+            ), defaultPressed = MotionButtonState(
                 backgroundColor = colorScheme.secondaryContainer,
                 contentColor = colorScheme.onSecondaryContainer,
-                cornerRadius = 32f,
-                fontAxes = FontAxes(weight = 400, width = 125f)
-            )
+                cornerPercent = 32f,
+                fontAxes = MotionFontAxes(weight = 400, width = 125f)
+            )),
         )
     } else {
         Spacer(
@@ -424,7 +414,7 @@ fun StopwatchScreen(
             )
         }
     ) { innerPadding ->
-        ExpressiveContentSurface(modifier = Modifier.padding(innerPadding)) {
+        ExpressiveContentSurface(modifier = Modifier.padding(innerPadding), chromeColor = colorScheme.background) {
             Box(modifier = Modifier.fillMaxSize().padding(top = 12.dp)) {
             if (isWide) {
                 StopwatchWideLayout(viewModel)
@@ -471,21 +461,14 @@ fun LapItem(
     total: Int,
     isLatest: Boolean
 ) {
-    val isFirst = index == 0
-    val isLast = index == total - 1
-
-    val shape = RoundedCornerShape(
-        topStart = if (isFirst) 16.dp else 4.dp,
-        topEnd = if (isFirst) 16.dp else 4.dp,
-        bottomStart = if (isLast) 16.dp else 4.dp,
-        bottomEnd = if (isLast) 16.dp else 4.dp
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(shape)
-            .background(colorScheme.surfaceVariant)
-            .padding(horizontal = 12.dp, vertical = 14.dp)
+    MotionCard(
+        position = when {
+            total == 1 -> MotionItemPosition.Alone
+            index == 0 -> MotionItemPosition.Start
+            index == total - 1 -> MotionItemPosition.End
+            else -> MotionItemPosition.Middle
+        },
+        contentPadding = 12.dp
     ) {
         Row(
             modifier = Modifier
@@ -497,19 +480,19 @@ fun LapItem(
 
             Text(
                 text = String.format("#%02d", lap.lapNumber),
-                style = typography.bodyMedium.copy(fontFamily = feldmanFont(weight = 350)),
+                style = typography.bodyMedium.copy(fontFamily = MotionFonts.feldman(weight = 350)),
                 color = if (isLatest) colorScheme.primary else colorScheme.onSurfaceVariant
             )
 
             Text(
                 text = formatStopwatchTime(lap.lapTime),
-                style = typography.bodyLarge.copy(fontFamily = feldmanFont),
+                style = typography.bodyLarge.copy(fontFamily = MotionFonts.Default),
                 color = if (isLatest) colorScheme.primary else colorScheme.onSurface
             )
 
             Text(
                 text = formatStopwatchTime(lap.accumulatedTime),
-                style = typography.bodyMedium.copy(fontFamily = feldmanFont),
+                style = typography.bodyMedium.copy(fontFamily = MotionFonts.Default),
                 color = colorScheme.onSurfaceVariant
             )
         }

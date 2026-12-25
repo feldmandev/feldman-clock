@@ -16,6 +16,8 @@
         android:protectionLevel="signature" />
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="com.feldman.system.CONTROL" />
+
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -47,6 +49,7 @@
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
     <queries>
+        <package android:name="com.feldman.system" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
@@ -482,5 +485,18 @@
         <activity
             android:name="com.feldman.clock.ui.standby.widgets.ClockWidgetHostActivity"
             android:exported="false" />
+        <activity android:name="com.feldman.clock.bedtime.BedtimeActivity" android:exported="true" />
+        <receiver android:name="com.feldman.clock.bedtime.BedtimeReceiver"
+            android:exported="true" android:directBootAware="true"
+            android:permission="com.feldman.system.CONTROL">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.USER_UNLOCKED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

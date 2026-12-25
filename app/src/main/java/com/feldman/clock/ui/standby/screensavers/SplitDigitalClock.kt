@@ -40,7 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.feldman.motion.feldmanFont
+import com.feldman.motion.MotionFonts
 import com.feldman.clock.R
 import com.feldman.clock.ui.clock.automaticSplitClockFontWidth
 import java.time.LocalTime
@@ -354,7 +354,7 @@ fun SplitDigitalClock(
                         overflow = TextOverflow.Clip,
                         textAlign = TextAlign.Center,
                         style = TextStyle(
-                            fontFamily = feldmanFont(
+                            fontFamily = MotionFonts.feldman(
                                 weight = scaledWeight(600),
                                 width = selectedFontWidth,
                                 slant = 0f,
@@ -394,7 +394,7 @@ fun SplitDigitalClock(
                         softWrap = false,
                         overflow = TextOverflow.Clip,
                         style = TextStyle(
-                            fontFamily = feldmanFont(
+                            fontFamily = MotionFonts.feldman(
                                 weight = scaledWeight(600),
                                 width = selectedFontWidth,
                                 slant = 0f,

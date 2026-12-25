@@ -2,8 +2,10 @@ package com.feldman.clock.ui
 
 import android.content.Intent
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.feldman.motion.MotionExpandState
 
 val LocalSetFabClick = staticCompositionLocalOf<((() -> Unit)?) -> Unit> { error("LocalSetFabClick not provided") }
+val LocalFabExpandSource = staticCompositionLocalOf<MotionExpandState?> { null }
 val LocalActivityIntent = staticCompositionLocalOf<Intent?> { null }
 
 /**
