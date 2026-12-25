@@ -14,6 +14,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.feldman.clock.ui.clock.model.City
 import com.feldman.clock.core.network.CityDatabaseService
+import com.feldman.clock.core.network.matching
 import com.feldman.clock.core.network.WeatherService
 import com.feldman.clock.core.network.WeatherGeocodingService
 import com.feldman.clock.core.data.DataModel
@@ -245,21 +246,20 @@ class ClockViewModel(application: Application) : AndroidViewModel(application) {
         val cities = service.getCities()
         
         return cities
-            .filter { jsonCity ->
-                jsonCity.city.contains(query, ignoreCase = true) ||
-                jsonCity.country.contains(query, ignoreCase = true) ||
-                (jsonCity.province?.contains(query, ignoreCase = true) == true)
-            }
+            .matching(query)
             .take(50) // Limit results
             .map { jsonCity ->
                 City(
-                    id = "${jsonCity.city}_${jsonCity.country}".lowercase().replace(" ", "_"),
+                    // The province tells apart same-named cities in one country (Springfield).
+                    id = listOfNotNull(jsonCity.city, jsonCity.province, jsonCity.country)
+                        .joinToString("_").lowercase().replace(" ", "_"),
                     name = jsonCity.city,
                     timeZone = jsonCity.timezone,
                     country = jsonCity.country,
                     state = jsonCity.province ?: ""
                 )
             }
+            .distinctBy { it.id }
     }
 
     /**

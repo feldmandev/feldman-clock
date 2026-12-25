@@ -272,7 +272,9 @@ private fun CityPicker(taken: Set<String>, viewModel: ClockViewModel, now: Long,
                                     CitySky(there.get(Calendar.HOUR_OF_DAY) + there.get(Calendar.MINUTE) / 60f, size = 48.dp)
                                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                                         Text(city.name, style = typography.titleMedium, color = colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(city.country, style = typography.bodyMedium, color = colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        // The state or province comes first: it tells one Springfield from another.
+                                        val place = listOf(city.state, city.country).filter { it.isNotBlank() && it != city.name }.joinToString(", ")
+                                        Text(place, style = typography.bodyMedium, color = colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     Text(city.aheadOfHere(now), style = typography.titleMedium, color = colorScheme.onSurface)
                                 }
