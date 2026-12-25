@@ -39,7 +39,7 @@ If you grant the location permission, the clock screen shows current conditions.
 - **For saved cities:** the city name you added is sent to
   `geocoding-api.open-meteo.com` to resolve its coordinates.
 - **Open-Meteo's policy:** Open-Meteo states it does not require an API key and does not
-  track users. See <https://open-meteo.com/en/terms>.
+  track users. Its server logs can contain coordinates and are deleted after 90 days. See <https://open-meteo.com/en/terms>.
 - **Declining:** if you deny the location permission, the app works normally and simply does
   not show local weather. You can revoke it at any time in
   **Android Settings → Apps → Clock → Permissions**.

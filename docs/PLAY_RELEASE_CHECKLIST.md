@@ -37,13 +37,13 @@ Answers matching the current code. Re-check whenever a network call is added.
 | Location → Approximate location | Collected: **Yes**. Shared: **No** |
 | Purpose | **App functionality** (weather on the clock screen) |
 | Is it required or optional? | **Optional** — the app is fully usable if denied |
-| Is data processed ephemerally? | **Yes** — coordinates are sent to Open-Meteo per request and never stored |
+| Is data processed ephemerally? | **No** — the app never stores the coordinates, but Open-Meteo's server logs can keep them for up to 90 days ([terms](https://open-meteo.com/en/terms)) |
 | Is data encrypted in transit? | **Yes** — HTTPS enforced by `network_security_config.xml` |
 | Can users request deletion? | No data is retained, so nothing to delete |
 | Personal info / financial / health / messages / photos / files / contacts / calendar / app activity / web browsing / app info & performance / device IDs | **None collected** |
 
-Privacy policy URL: host [`PRIVACY.md`](../PRIVACY.md) at a stable public URL (GitHub Pages,
-or link the raw file) and paste it into **App content → Privacy policy**.
+Privacy policy URL: <https://clock.album.style/privacy>, published from
+[`privacy-policy.html`](../privacy-policy.html) by [`site/deploy.sh`](../site/deploy.sh).
 
 ---
 
@@ -64,17 +64,11 @@ or link the raw file) and paste it into **App content → Privacy policy**.
 
 ---
 
-## Store listing assets still needed
+## Store listing assets
 
-None of these exist in the repo yet:
-
-- App icon 512×512 PNG
-- Feature graphic 1024×500
-- At least 2 phone screenshots (4–8 recommended); 7-inch and 10-inch tablet screenshots if
-  you declare tablet support
-- Short description (≤80 chars) and full description (≤4000 chars)
-- The old README referenced `fastlane/metadata/android/en-US/` — that directory does not
-  exist here. If you want F-Droid-style metadata alongside Play, create it.
+In [`screenshots/play`](../screenshots/play): the 1024×500 feature graphic, eight phone
+screenshots that join into one wide picture, and four tablet screenshots used for both the
+7-inch and 10-inch slots. The icon is `app/src/main/ic_launcher-playstore.png`.
 
 ---
 

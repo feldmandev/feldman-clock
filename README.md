@@ -39,19 +39,20 @@ key can use them. Both are on-device only — nothing travels over a network.
 ## Screenshots
 
 <p align="center">
-  <img src="screenshots/phone/01_alarms.png" alt="Alarms" width="24%">
-  <img src="screenshots/phone/02_clock.png" alt="World clock" width="24%">
-  <img src="screenshots/phone/03_timer.png" alt="Timers" width="24%">
-  <img src="screenshots/phone/04_stopwatch.png" alt="Stopwatch" width="24%">
+  <img src="screenshots/play/phone-1-ringing.png" alt="Alarm ringing" width="24%">
+  <img src="screenshots/play/phone-2-alarms.png" alt="Alarms" width="24%">
+  <img src="screenshots/play/phone-3-keypad.png" alt="Typing an alarm time" width="24%">
+  <img src="screenshots/play/phone-4-challenge.png" alt="Solving a problem to stop an alarm" width="24%">
 </p>
 <p align="center">
-  <img src="screenshots/phone/05_alarm_edit.png" alt="Alarm editor" width="24%">
-  <img src="screenshots/phone/06_alarm_firing.png" alt="Alarm ringing" width="24%">
+  <img src="screenshots/play/phone-5-timers.png" alt="Timers" width="24%">
+  <img src="screenshots/play/phone-6-world-clock.png" alt="World clock" width="24%">
+  <img src="screenshots/play/phone-7-standby.png" alt="Standby clocks" width="24%">
+  <img src="screenshots/play/phone-8-colors.png" alt="The same screen in three colors" width="24%">
+</p>
+<p align="center">
   <img src="screenshots/phone/07_widgets.png" alt="Home screen widgets" width="24%">
   <img src="screenshots/phone/08_lockscreen.png" alt="Live activities on the lock screen" width="24%">
-</p>
-<p align="center">
-  <img src="screenshots/phone/09_theme.png" alt="The same screen in light, dark, and a custom accent color" width="24%">
 </p>
 
 ## Requirements
