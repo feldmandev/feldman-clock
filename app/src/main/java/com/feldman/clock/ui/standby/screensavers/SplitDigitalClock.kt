@@ -110,7 +110,27 @@ fun SplitDigitalClock(
         val rowWidthPx = with(density) { renderedClockWidth.toPx() }
         val rowHeightPx = with(density) { clockHeight.toPx() }
         val dateHeightPx = with(density) { dateHeight.toPx() }
-        val alarmHeight = dateHeight * 0.52f
+        // Sideways, the digits are limited by the height, so the date and the next alarm need
+        // room of their own or they end up drawn over the time.
+        val isLandscape = maxWidth > maxHeight
+        val alarmHeight = dateHeight * if (isLandscape) 0.75f else 0.52f
+        val alarmHeightPx = with(density) { alarmHeight.toPx() }
+        val requestedDateSpacingPx = with(density) {
+            dateSpacing.coerceIn(0f, 24f).dp.toPx()
+        }
+        val reservedInfoPx = if (isLandscape && hasSupportingInfo) {
+            requestedDateSpacingPx +
+                (if (showDate) dateHeightPx else 0f) +
+                (if (nextAlarmText.isNullOrEmpty()) 0f else alarmHeightPx)
+        } else {
+            0f
+        }
+        val timeHeightPx = if (isLandscape) {
+            minOf(rowHeightPx, with(density) { (maxHeight - 16.dp).toPx() } - reservedInfoPx)
+                .coerceAtLeast(1f)
+        } else {
+            rowHeightPx
+        }
         val timeSpacingPx = with(density) {
             (timeSpacing.coerceIn(0f, 24f) + 4f).dp.toPx()
         }
@@ -122,7 +142,7 @@ fun SplitDigitalClock(
             minuteWeight,
             scaledRoundness,
             rowWidthPx,
-            rowHeightPx,
+            timeHeightPx,
             timeSpacingPx,
             is24Hour
         ) {
@@ -133,7 +153,7 @@ fun SplitDigitalClock(
                     minuteWeight = minuteWeight,
                     roundness = scaledRoundness,
                     availableWidthPx = rowWidthPx,
-                    availableHeightPx = rowHeightPx,
+                    availableHeightPx = timeHeightPx,
                     spacingPx = timeSpacingPx,
                     is24Hour = is24Hour
                 )
@@ -152,7 +172,7 @@ fun SplitDigitalClock(
             selectedFontWidth,
             scaledRoundness,
             hourBoxWidthPx,
-            rowHeightPx
+            timeHeightPx
         ) {
             fitClockGlyph(
                 text = hours,
@@ -161,7 +181,7 @@ fun SplitDigitalClock(
                 width = selectedFontWidth,
                 roundness = scaledRoundness,
                 maxWidthPx = hourBoxWidthPx,
-                maxHeightPx = rowHeightPx
+                maxHeightPx = timeHeightPx
             )
         }
         val minuteCapacity = remember(
@@ -171,7 +191,7 @@ fun SplitDigitalClock(
             selectedFontWidth,
             scaledRoundness,
             rightBoxWidthPx,
-            rowHeightPx
+            timeHeightPx
         ) {
             fitClockGlyph(
                 text = minutes,
@@ -180,7 +200,7 @@ fun SplitDigitalClock(
                 width = selectedFontWidth,
                 roundness = scaledRoundness,
                 maxWidthPx = rightBoxWidthPx,
-                maxHeightPx = rowHeightPx
+                maxHeightPx = timeHeightPx
             )
         }
         val minuteHeightFraction = 0.60f
@@ -211,7 +231,7 @@ fun SplitDigitalClock(
                 maxHeightPx = targetHourHeightPx
             )
         }
-        val minuteSlotHeightPx = if (is24Hour) rowHeightPx else (
+        val minuteSlotHeightPx = if (is24Hour) timeHeightPx else (
             hourGlyph.inkBounds.height() * minuteHeightFraction
         )
         val minuteGlyph = if (is24Hour) minuteCapacity else remember(
@@ -266,18 +286,26 @@ fun SplitDigitalClock(
         val timeLeftPx = hourBoxWidthPx - hourGlyph.inkBounds.width()
         val timeRightPx = minuteStartPx + maxOf(minuteGlyph.inkBounds.width(), periodPillWidthPx)
         val timeOffsetX = rowWidthPx / 2f - (timeLeftPx + timeRightPx) / 2f
-        val requestedDateSpacingPx = with(density) {
-            dateSpacing.coerceIn(0f, 24f).dp.toPx()
-        }
         val visibleTimeBottomFraction = if (is24Hour) 0.23f else 0.32f
-        val dateDockOffsetY = (
-            rowHeightPx * visibleTimeBottomFraction +
-                requestedDateSpacingPx + dateHeightPx * 0.30f
-        ).roundToInt()
-        val alarmDockOffsetY = dateDockOffsetY + if (showDate) {
-            (dateHeightPx * 0.55f).roundToInt()
+        val timeLiftPx = reservedInfoPx / 2f
+        val timeInkHeightPx = if (is24Hour) {
+            maxOf(hourGlyph.inkBounds.height(), minuteGlyph.inkBounds.height())
         } else {
-            0
+            hourGlyph.inkBounds.height()
+        }
+        val infoTopPx = timeInkHeightPx / 2f - timeLiftPx + requestedDateSpacingPx
+        val dateDockOffsetY = if (isLandscape) {
+            (infoTopPx + dateHeightPx / 2f).roundToInt()
+        } else {
+            (
+                rowHeightPx * visibleTimeBottomFraction +
+                    requestedDateSpacingPx + dateHeightPx * 0.30f
+            ).roundToInt()
+        }
+        val alarmDockOffsetY = if (isLandscape) {
+            (infoTopPx + (if (showDate) dateHeightPx else 0f) + alarmHeightPx / 2f).roundToInt()
+        } else {
+            dateDockOffsetY + if (showDate) (dateHeightPx * 0.55f).roundToInt() else 0
         }
 
         val hourTurn = rememberTurn(hours, hourGlyph)
@@ -288,7 +316,7 @@ fun SplitDigitalClock(
             contentAlignment = Alignment.Center
         ) {
             Canvas(Modifier.width(renderedClockWidth).height(clockHeight)) {
-                val centerY = size.height / 2f
+                val centerY = size.height / 2f - timeLiftPx
                 val hourBounds = hourGlyph.inkBounds
                 drawTurn(hourTurn, hourColor) { ink ->
                     Offset(timeOffsetX + hourBoxWidthPx - ink.right, centerY - (ink.top + ink.bottom) / 2f)

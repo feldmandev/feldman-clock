@@ -593,7 +593,7 @@ public class AlarmService extends Service {
             if (mCameraId == null) {
                 Log.e("AlarmService", "mCameraId is null");
             }
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | RuntimeException e) {
             Log.e("AlarmService", "AlarmService.onCreate - Failed to access the flash unit", e);
         }
     }
@@ -603,7 +603,8 @@ public class AlarmService extends Service {
             if (AlarmUtils.hasBackFlash(this) && mCameraId != null) {
                 mCameraManager.setTorchMode(mCameraId, state);
             }
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | RuntimeException e) {
+            // The flash is an extra: whatever goes wrong with it, the alarm must keep ringing.
             Log.e("AlarmService", "AlarmService.toggleFlash - Failed to access the flash unit", e);
         }
     }
