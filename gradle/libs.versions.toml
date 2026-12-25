@@ -35,7 +35,7 @@ media3 = "1.11.1"
 
 # UI components
 hsvAlphaColorPickerAndroid = "3.1.0"
-motion = "beta65-floating-local"
+motion = "beta65-4dc33f0-nomaps"
 
 # Agent control (App Control spec)
 appfunctions = "1.0.0-alpha09"

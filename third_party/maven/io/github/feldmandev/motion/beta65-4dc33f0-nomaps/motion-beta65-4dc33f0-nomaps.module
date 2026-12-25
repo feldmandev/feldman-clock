@@ -1,0 +1,342 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "io.github.feldmandev",
+    "module": "motion",
+    "version": "beta65-4dc33f0-nomaps",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.7.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose",
+          "module": "compose-bom",
+          "version": {
+            "requires": "2026.09.00"
+          },
+          "attributes": {
+            "org.gradle.category": "platform"
+          }
+        },
+        {
+          "group": "androidx.compose.runtime",
+          "module": "runtime"
+        },
+        {
+          "group": "androidx.compose.animation",
+          "module": "animation"
+        },
+        {
+          "group": "androidx.compose.animation",
+          "module": "animation-core"
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation"
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation-layout"
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui"
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui-graphics"
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui-text",
+          "version": {
+            "requires": "1.12.1"
+          }
+        },
+        {
+          "group": "androidx.compose.material3",
+          "module": "material3",
+          "version": {
+            "requires": "1.5.0-alpha28"
+          }
+        },
+        {
+          "group": "androidx.graphics",
+          "module": "graphics-shapes",
+          "version": {
+            "requires": "1.1.0"
+          }
+        },
+        {
+          "group": "androidx.navigation3",
+          "module": "navigation3-runtime",
+          "version": {
+            "requires": "1.2.0"
+          }
+        },
+        {
+          "group": "androidx.navigation3",
+          "module": "navigation3-ui",
+          "version": {
+            "requires": "1.2.0"
+          }
+        },
+        {
+          "group": "androidx.compose.material3.adaptive",
+          "module": "adaptive-navigation3",
+          "version": {
+            "requires": "1.3.0"
+          }
+        },
+        {
+          "group": "com.materialkolor",
+          "module": "material-kolor",
+          "version": {
+            "requires": "5.0.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "motion-beta65-4dc33f0-nomaps.aar",
+          "url": "motion-beta65-4dc33f0-nomaps.aar",
+          "size": 13125449,
+          "sha512": "b5e654d273351206468f81619f5896778062b214bfa256be9b14268085c964d4432c93b56b84cba0774c10093b19caf5ec2a88df07404e5d014bb5f57296e1b4",
+          "sha256": "5359728709584c6fe8d8c9b088eeb4e104f36ec08f0617e05416496fe84f971b",
+          "sha1": "efb4d872266ae451a577c8eb6453d2838cdf2529",
+          "md5": "ebdd87332af56e53e0a474cdf2ededaf"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.core",
+          "module": "core-ktx",
+          "version": {
+            "requires": "1.19.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-runtime-ktx",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "androidx.activity",
+          "module": "activity-compose",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "androidx.lifecycle",
+          "module": "lifecycle-viewmodel-navigation3",
+          "version": {
+            "requires": "2.11.0"
+          }
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui-tooling-preview"
+        },
+        {
+          "group": "androidx.datastore",
+          "module": "datastore-preferences",
+          "version": {
+            "requires": "1.2.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-reflect"
+        },
+        {
+          "group": "androidx.compose",
+          "module": "compose-bom",
+          "version": {
+            "requires": "2026.09.00"
+          },
+          "attributes": {
+            "org.gradle.category": "platform"
+          }
+        },
+        {
+          "group": "androidx.compose.runtime",
+          "module": "runtime"
+        },
+        {
+          "group": "androidx.compose.animation",
+          "module": "animation"
+        },
+        {
+          "group": "androidx.compose.animation",
+          "module": "animation-core"
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation"
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation-layout"
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui"
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui-graphics"
+        },
+        {
+          "group": "androidx.compose.ui",
+          "module": "ui-text",
+          "version": {
+            "requires": "1.12.1"
+          }
+        },
+        {
+          "group": "androidx.compose.material3",
+          "module": "material3",
+          "version": {
+            "requires": "1.5.0-alpha28"
+          }
+        },
+        {
+          "group": "androidx.graphics",
+          "module": "graphics-shapes",
+          "version": {
+            "requires": "1.1.0"
+          }
+        },
+        {
+          "group": "androidx.navigation3",
+          "module": "navigation3-runtime",
+          "version": {
+            "requires": "1.2.0"
+          }
+        },
+        {
+          "group": "androidx.navigation3",
+          "module": "navigation3-ui",
+          "version": {
+            "requires": "1.2.0"
+          }
+        },
+        {
+          "group": "androidx.compose.material3.adaptive",
+          "module": "adaptive-navigation3",
+          "version": {
+            "requires": "1.3.0"
+          }
+        },
+        {
+          "group": "com.materialkolor",
+          "module": "material-kolor",
+          "version": {
+            "requires": "5.0.1"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.4.20"
+          }
+        }
+      ],
+      "dependencyConstraints": [
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-reflect",
+          "version": {
+            "requires": "2.4.20"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "motion-beta65-4dc33f0-nomaps.aar",
+          "url": "motion-beta65-4dc33f0-nomaps.aar",
+          "size": 13125449,
+          "sha512": "b5e654d273351206468f81619f5896778062b214bfa256be9b14268085c964d4432c93b56b84cba0774c10093b19caf5ec2a88df07404e5d014bb5f57296e1b4",
+          "sha256": "5359728709584c6fe8d8c9b088eeb4e104f36ec08f0617e05416496fe84f971b",
+          "sha1": "efb4d872266ae451a577c8eb6453d2838cdf2529",
+          "md5": "ebdd87332af56e53e0a474cdf2ededaf"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "motion-beta65-4dc33f0-nomaps-sources.jar",
+          "url": "motion-beta65-4dc33f0-nomaps-sources.jar",
+          "size": 473462,
+          "sha512": "12f6d07f02cf28bf7e52233403bc645045235b3533c4326af78319e245e53c82c2abbb9945f6556808872354beeeaee28cfd9011ab74e8dc559847b808b8327f",
+          "sha256": "b270db7f0eea8e44ef347638b3c9b41ca9ccbea027b10848d6f460cb5c224513",
+          "sha1": "2b53cffc69facd7e31f213dd9ff420b3dd0335e7",
+          "md5": "8e92892f3bf9c9f4214e3031d9c2a607"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseJavaDocPublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "javadoc",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "motion-beta65-4dc33f0-nomaps-javadoc.jar",
+          "url": "motion-beta65-4dc33f0-nomaps-javadoc.jar",
+          "size": 1829602,
+          "sha512": "a81e3d979c5b9f1d10418087fff28c6d70bfb7f1ff6bd59d90623ef292ac6e34b75485271b8efbf0990a556c5088ec9a7f2b8e9625a27370b69fed7c9aedacf1",
+          "sha256": "0487d434abc7f630bceb98c34558da77830ebbfcdfadb51763d2c6b79bd8c68c",
+          "sha1": "2da64abf75621b7b7e1d3317e915627748f115ed",
+          "md5": "6d2304a2a7a1319b28590acc785274ad"
+        }
+      ]
+    }
+  ]
+}

@@ -17,7 +17,7 @@ dependencyResolutionManagement {
                 maven { url = uri(layout.settingsDirectory.dir('third_party/maven')) }
             }
             filter {
-                includeVersion('io.github.feldmandev', 'motion', 'beta65-floating-local')
+                includeVersion('io.github.feldmandev', 'motion', 'beta65-4dc33f0-nomaps')
             }
         }
         google()

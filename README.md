@@ -64,7 +64,7 @@ key can use them. Both are on-device only — nothing travels over a network.
 Requirements: **JDK 21** and the **Android SDK for API 37.1**.
 
 The local Maven repository under `third_party/maven` pins the Motion Android
-artifact and its sources from the November 17 Clock build.
+artifact and its sources, built from Motion Android `4dc33f0` without its map package, which Clock does not use.
 
 Debug builds need no extra configuration:
 
